@@ -21,6 +21,7 @@ ${ICONS.map((x, i) => `        ("${x[0].source}", "cat-${names[i]}"),`).join('\n
     ]
 }
 `);
+put(path.join(out, 'Launch.colorset', 'Contents.json'), { colors: [{ idiom: 'universal', color: { 'color-space': 'srgb', components: { red: '0x12', green: '0x11', blue: '0x18', alpha: '1.000' } } }], ...info });
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1024, height: 1024 } });
   // full square without transparency: the iPhone rounds the corners itself

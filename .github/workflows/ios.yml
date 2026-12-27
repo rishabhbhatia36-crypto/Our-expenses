@@ -1,19 +1,46 @@
 name: iPhone app
 on:
   push:
-    branches: ["claude/project-thread-jd0ems"]
+    branches: [main, "claude/**"]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
     paths: ["ios/**", ".github/workflows/ios.yml"]
 permissions:
   contents: read
+concurrency:
+  group: ios-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   test:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
+    defaults: { run: { working-directory: ios, shell: bash } }
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          xcodebuild -version; swift --version; which xcodegen || true
-          xcrun simctl list devices available | tee devices.txt
-          echo "::notice title=env::$(xcodebuild -version | tr '\n' ' ') $(grep -c iPhone devices.txt) iphones; xcodegen: $(which xcodegen)"
+      - name: Check figures, dates and syncing
+        run: cd Core && swift test 2>&1 | tee /tmp/core.txt | tail -40
+      - name: Build
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodebuild -version
+          xcodegen
+          set -o pipefail
+          xcodebuild build-for-testing -project OurExpenses.xcodeproj -scheme OurExpenses -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath /tmp/dd ONLY_ACTIVE_ARCH=YES ARCHS=arm64 2>&1 | tee /tmp/build.txt | grep -E 'error|warning: |BUILD' | sort -u | head -80
+      - name: Check the version for real iPhones
+        run: |
+          set -o pipefail
+          xcodebuild build -project OurExpenses.xcodeproj -scheme OurExpenses -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath /tmp/dd-release CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/release.txt | grep -E 'error|BUILD' | sort -u
+      - name: Use the app on a simulated iPhone
+        run: |
+          python3 tools/fake-server.py & 
+          mkdir -p /tmp/shots
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl list devices available | grep "$ID"
+          set -o pipefail
+          TEST_RUNNER_SHOTS=/tmp/shots xcodebuild test-without-building -project OurExpenses.xcodeproj -scheme OurExpenses -destination "id=$ID" \
+            -derivedDataPath /tmp/dd -resultBundlePath /tmp/result.xcresult 2>&1 | tee /tmp/ui.txt | grep -E 'error:|Test Case|TEST ' | head -80
       - uses: actions/upload-artifact@v4
-        with: { name: probe, path: devices.txt }
+        if: always()
+        with: { name: results, path: "/tmp/*.txt\n/tmp/shots" }

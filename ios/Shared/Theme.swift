@@ -80,7 +80,7 @@ struct CategoryIcon: View {
     }
 }
 
-enum Link {
+enum DeepLink {
     static let month = URL(string: "ourexpenses://month")!
     static let add = URL(string: "ourexpenses://add")!
     static func add(_ cat: String) -> URL {
