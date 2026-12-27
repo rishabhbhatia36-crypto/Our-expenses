@@ -102,6 +102,43 @@ dialog label{font-size:14px;color:var(--mute);display:grid;gap:4px}
 #toast button{min-height:36px;background:#fff;color:var(--deep);font-size:14px}
 .warn{background:#fdecea;color:#9b2c1f;padding:8px 0;font-size:14px;display:none}
 footer{border-top:1px solid var(--line);padding:18px 0 30px;color:var(--mute);font-size:13px}
+/* graphs */
+.graphs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:32px}
+@media(max-width:820px){.graphs{grid-template-columns:minmax(0,1fr)}}
+.graph{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px}
+.graph h3{margin:0;font-size:18px}
+.graph select{margin-top:8px}
+.gread{font-size:14px;color:var(--mute);margin:2px 0 0;min-height:3.1em}
+.gread b{color:var(--ink);font-weight:600}
+.gplot{position:relative;height:170px;margin:10px 0 26px 46px;touch-action:pan-y;border-radius:4px}
+.gline{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.gline span{position:absolute;right:100%;margin-right:8px;transform:translateY(-50%);font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gbars{position:absolute;inset:0;display:flex}
+.gbars>div{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}
+.gbars>.on{background:var(--card)}
+.gstk{width:100%;max-width:24px;display:flex;flex-direction:column-reverse;gap:2px}
+.gstk i{display:block;min-height:1px}
+.gstk i:last-child{border-radius:4px 4px 0 0}
+.gplot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gplot path{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.ghair{position:absolute;top:0;bottom:0;border-left:1px solid var(--mute)}
+.gdot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;box-shadow:0 0 0 2px var(--paper)}
+.gx{position:absolute;top:100%;margin-top:6px;transform:translateX(-50%);font-size:12px;color:var(--mute);white-space:nowrap}
+.gkey{display:inline-block;width:14px;height:0;border-top:3px solid;border-radius:2px;margin-right:6px;vertical-align:4px}
+.gkey.dash{border-top-style:dashed;border-top-width:2px}
+.graph details{font-size:14px;margin-top:10px;color:var(--mute)}
+.graph summary{cursor:pointer;min-height:32px}
+.graph details table{font-size:14px;color:var(--ink)}.graph details td{padding:5px 6px}
+/* export */
+.expbar{border-top:1px solid var(--line);padding:22px 0 26px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.expbar h3,.expbar p{margin:0}
+@media(max-width:600px){.expbar button{width:100%}}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.quick button{min-height:40px;padding:0 12px;font-size:14px;background:var(--card);color:var(--deep);border:1px solid var(--line)}
+.quick button[aria-pressed=true]{border-color:var(--deep);box-shadow:inset 0 0 0 1px var(--deep)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#xSum{font-size:14px;margin:0;min-height:1.5em}
+.pri:disabled{opacity:.45;cursor:default}
 /* sign-in */
 #login{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(180deg,#dcebfd,var(--bg))}
 #login form{background:var(--paper);border:1px solid var(--soft);border-radius:20px;padding:26px;width:100%;max-width:380px;display:grid;gap:12px;box-shadow:0 8px 30px rgba(47,111,222,.1)}
@@ -184,6 +221,12 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;color:var(--mute);fo
       <div><h3>By category, against budget</h3><div class="rows" id="catRows"></div></div>
       <div><h3>Last 6 months</h3><div class="cols" id="cols"></div><div class="xl" id="xl"></div><div class="leg" id="leg2" style="margin-top:10px"></div></div>
     </div>
+    <div class="graphs" id="graphs">
+      <div class="graph" id="gDaily"><h3>Day by day</h3><p class="gread" aria-live="polite"></p><div class="gplot" tabindex="0" role="img"></div><div class="leg"></div><details><summary>Show the numbers</summary><div class="gtab"></div></details></div>
+      <div class="graph" id="gRun"><h3>Running total</h3><p class="gread" aria-live="polite"></p><div class="gplot" tabindex="0" role="img"></div><div class="leg"></div><details><summary>Show the numbers</summary><div class="gtab"></div></details></div>
+      <div class="graph" id="gWeek"><h3>By day of the week</h3><p class="gread" aria-live="polite"></p><div class="gplot" tabindex="0" role="img"></div><div class="leg"></div><details><summary>Show the numbers</summary><div class="gtab"></div></details></div>
+      <div class="graph" id="gCat"><h3>One category over time</h3><select id="gCatSel" aria-label="Category to graph"></select><p class="gread" aria-live="polite"></p><div class="gplot" tabindex="0" role="img"></div><div class="leg"></div><details><summary>Show the numbers</summary><div class="gtab"></div></details></div>
+    </div>
   </section>
   <section id="v-history" hidden>
     <h2>Every expense</h2>
@@ -223,6 +266,10 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;color:var(--mute);fo
     </div>
   </section>
 </main>
+<div class="wrap"><div class="expbar" id="exportBar">
+  <div><h3>Export your expenses</h3><p class="mute">Choose the dates and get a file for Excel or Google Sheets.</p></div>
+  <button class="pri" id="exportBtn" type="button">Export</button>
+</div></div>
 <footer><div class="wrap">Saved online and shared between the two of you. Each of you signs in with your own email and password. Tip: use "Add to Home Screen" in your phone's browser to open it like an app.</div></footer>
 </div>
 
@@ -236,6 +283,16 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;color:var(--mute);fo
     <label id="eSplitRow" hidden>Your share<select id="eShare"></select></label>
     <label>Note<input id="eNote"></label>
     <div class="dbtn"><button type="button" class="del" id="eDel">Delete</button><span style="display:flex;gap:8px"><button type="button" class="ghost" id="eCancel">Cancel</button><button type="submit" class="pri" id="eSave">Save</button></span></div>
+  </form>
+</dialog>
+<dialog id="exportDlg" aria-labelledby="xTitle">
+  <form method="dialog" class="f" id="exportF">
+    <h3 style="margin:0" id="xTitle">Export expenses</h3>
+    <div class="quick" id="xQuick" role="group" aria-label="Quick dates"></div>
+    <div class="two"><label>From<input type="date" id="xFrom" required></label><label>To<input type="date" id="xTo" required></label></div>
+    <label>Whose expenses<select id="xWho"></select></label>
+    <p id="xSum" role="status"></p>
+    <div class="dbtn"><button type="button" class="ghost" id="xCancel">Cancel</button><button type="submit" class="pri" id="xGo">Export file</button></div>
   </form>
 </dialog>
 <div id="toast" role="status"><span id="toastT"></span><button id="toastB" type="button" hidden>Undo</button></div>
@@ -412,9 +469,53 @@ function renderHistory(){
 $('#ovMonth').addEventListener('input',renderOverview);
 $('#hList').addEventListener('click',e=>{const b=e.target.closest('button[data-e]');if(b)openEdit(b.dataset.e)});
 $('#copyCsv').addEventListener('click',async()=>{
-  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const csv=['Date,Category,Amount,Currency,Whose,'+q(pname('a')+' share')+','+q(pname('b')+' share')+',Note',...filtered().map(e=>[e.date,q(e.cat),e.amt,settings.currency,q(pk(e)==='ab'?'Shared':pname(pk(e))),Math.round(share(e,'a')*100)/100,Math.round(share(e,'b')*100)/100,q(e.note)].join(','))].join('\n');
-  try{await navigator.clipboard.writeText(csv);toast('Copied. Paste into Excel or Google Sheets.')}catch{toast('Copy was blocked by the browser')}
+  try{await navigator.clipboard.writeText(csvOf(filtered()));toast('Copied. Paste into Excel or Google Sheets.')}catch{toast('Copy was blocked by the browser')}
+});
+
+// ---- export: pick dates, get a CSV file ----
+function csvOf(list){
+  // a leading ' stops spreadsheets from running text such as "=1+1" as a formula
+  const q=v=>'"'+String(v).replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"',r2=n=>Math.round(n*100)/100;
+  return ['Date,Category,Amount,Currency,Whose,'+q(pname('a')+' share')+','+q(pname('b')+' share')+',Note',
+    ...list.map(e=>[e.date,q(e.cat),e.amt,q(settings.currency),q(pk(e)==='ab'?'Shared':pname(pk(e))),r2(share(e,'a')),r2(share(e,'b')),q(e.note)].join(','))].join('\r\n');
+}
+const addM=(k,n)=>{const [y,m]=k.split('-').map(Number),d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const daysIn=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m,0).getDate()};
+const xRanges=()=>{
+  const m=thisYM(),y=m.slice(0,4),end=k=>k+'-'+pad(daysIn(k)),ds=exps.map(e=>e.date).sort();
+  return [['This month',m+'-01',end(m)],['Last month',addM(m,-1)+'-01',end(addM(m,-1))],['Last 3 months',addM(m,-2)+'-01',end(m)],['This year',y+'-01-01',y+'-12-31'],['Everything',ds[0]||m+'-01',ds[ds.length-1]||end(m)]];
+};
+function exportRows(){
+  const f=$('#xFrom').value,t=$('#xTo').value,w=$('#xWho').value;
+  return exps.filter(e=>e.date>=f&&e.date<=t&&(!w||share(e,w)>0)).sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at);
+}
+function renderExport(){
+  const f=$('#xFrom').value,t=$('#xTo').value,w=$('#xWho').value,ok=f&&t&&f<=t,rows=ok?exportRows():[];
+  $('#xQuick').innerHTML=xRanges().map(([l,a,b],i)=>`<button type="button" data-i="${i}" aria-pressed="${a===f&&b===t}">${l}</button>`).join('');
+  $('#xSum').textContent=!f||!t?'Choose both dates.':!ok?'The From date is after the To date.':rows.length?`${rows.length} expense${rows.length>1?'s':''} · ${money(w?sumK(rows,w):sum(rows))}`:'No expenses between these dates.';
+  $('#xGo').disabled=!rows.length;
+}
+function openExport(){
+  const [,a,b]=xRanges()[0];$('#xFrom').value=a;$('#xTo').value=b;
+  $('#xWho').innerHTML='<option value="">Both of you</option>'+P.map(k=>`<option value="${k}">${esc(plabel(k))}, with ${k===myKey()?'your':'their'} part of shared ones</option>`).join('');
+  renderExport();$('#exportDlg').showModal();
+}
+async function saveFile(name,text){
+  const file=new File(['\ufeff'+text],name,{type:'text/csv'}); // the BOM lets Excel read accents correctly
+  // phones: the share sheet can save to Files or send it on; home-screen apps on iPhone can't download
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return true}catch(e){if(e.name==='AbortError')return false}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true;
+}
+$('#exportBtn').addEventListener('click',openExport);
+$('#xCancel').addEventListener('click',()=>$('#exportDlg').close());
+$('#xQuick').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=b.dataset.i,[,f,t]=xRanges()[i];$('#xFrom').value=f;$('#xTo').value=t;renderExport();$(`#xQuick [data-i="${i}"]`).focus()});
+['#xFrom','#xTo','#xWho'].forEach(s=>$(s).addEventListener('input',renderExport));
+$('#exportF').addEventListener('submit',async e=>{
+  e.preventDefault();const rows=exportRows();if(!rows.length)return;
+  if(await saveFile(`expenses_${$('#xFrom').value}_to_${$('#xTo').value}.csv`,csvOf(rows))){$('#exportDlg').close();toast(`Exported ${rows.length} expense${rows.length>1?'s':''}`)}
 });
 
 function openEdit(id){
@@ -440,6 +541,80 @@ $('#eDel').addEventListener('click',async()=>{
   try{await delExp(old.id);$('#dlg').close();toast('Deleted '+money(old.amt)+' · '+old.cat,()=>putExp(old))}catch{toast('Could not delete')}
 });
 
+// ---- graphs on the Overview ----
+const niceStep=max=>{const r=max/3,p=10**Math.floor(Math.log10(r));return [1,2,2.5,5,10].map(x=>x*p).find(x=>x>=r)};
+const axisNum=n=>n>=10000?+(n/1000).toFixed(1)+'K':n.toLocaleString();
+// o: n, series [{label,color,vals,dash}], line, xs (label shown under point i, or ''), name (full name of point i), rest (text when nothing is touched)
+function drawGraph(id,o){
+  const box=$('#'+id),plot=box.querySelector('.gplot'),read=box.querySelector('.gread'),S=o.series.filter(s=>s.vals.some(v=>v));
+  const idx=[...Array(o.n).keys()],tot=i=>S.reduce((t,s)=>t+(s.vals[i]||0),0);
+  const max=Math.max(0,...idx.map(i=>o.line?Math.max(0,...S.map(s=>s.vals[i]||0)):tot(i)));
+  read.textContent=o.rest;plot.setAttribute('aria-label',o.rest);plot.onpointermove=plot.onpointerdown=plot.onpointerleave=plot.onkeydown=plot.onblur=null;
+  plot.hidden=!max;box.querySelector('details').hidden=!max;
+  const key=s=>`<span class="gkey${s.dash?' dash':''}" style="border-color:${s.color}"></span>`;
+  box.querySelector('.leg').innerHTML=max&&S.length>1?S.map(s=>`<span>${o.line?key(s):`<span class="dot" style="background:${s.color}"></span>`}${esc(s.label)}</span>`).join(''):'';
+  if(!max)return;
+  const step=niceStep(max),top=step*Math.ceil(max/step-1e-9),x=i=>(i+.5)/o.n*100,y=v=>100-v/top*100;
+  let h='';for(let v=0;v<=top+step/2;v+=step)h+=`<div class="gline" style="top:${y(v)}%"><span>${axisNum(+v.toFixed(2))}</span></div>`;
+  h+='<div class="gbars">'+idx.map(i=>`<div>${!o.line&&tot(i)?`<div class="gstk" style="height:${tot(i)/top*100}%">${S.map(s=>s.vals[i]?`<i style="flex:${s.vals[i]} 0 0;background:${s.color}"></i>`:'').join('')}</div>`:''}</div>`).join('')+'</div>';
+  if(o.line)h+='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+S.map(s=>`<path style="stroke:${s.color}"${s.dash?' stroke-dasharray="6 4"':''} d="${idx.filter(i=>s.vals[i]!=null).map((i,j)=>(j?'L':'M')+x(i)+' '+y(s.vals[i])).join('')}"/>`).join('')+'</svg>';
+  h+=idx.map(i=>o.xs(i)?`<span class="gx" style="left:${x(i)}%">${esc(o.xs(i))}</span>`:'').join('')+'<div class="gmark"></div>';
+  plot.innerHTML=h;
+  const mark=plot.querySelector('.gmark'),cols=plot.querySelectorAll('.gbars>div');
+  const dots=i=>o.line?S.filter(s=>s.vals[i]!=null&&!s.dash).map(s=>`<div class="gdot" style="left:${x(i)}%;top:${y(s.vals[i])}%;background:${s.color}"></div>`).join(''):'';
+  const last=o.line?S.filter(s=>!s.dash).map(s=>s.vals.findLastIndex(v=>v!=null)):[];
+  let cur=-1;
+  const pick=i=>{
+    cur=i;cols.forEach((c,j)=>c.classList.toggle('on',!o.line&&j===i));
+    if(i<0){read.textContent=o.rest;mark.innerHTML=o.line?S.filter(s=>!s.dash).map((s,j)=>`<div class="gdot" style="left:${x(last[j])}%;top:${y(s.vals[last[j]])}%;background:${s.color}"></div>`).join(''):'';return}
+    mark.innerHTML=(o.line?`<div class="ghair" style="left:${x(i)}%"></div>`:'')+dots(i);
+    const parts=S.filter(s=>s.vals[i]!=null&&(o.line||s.vals[i])).map(s=>(S.length>1?key(s):'')+(s.dash?esc(s.label):`<b>${esc(money(s.vals[i]))}</b>`+(S.length>1?' '+esc(s.label):'')));
+    read.innerHTML=esc(o.name(i))+': '+(parts.length?(!o.line&&parts.length>1?`<b>${esc(money(tot(i)))}</b> · `:'')+parts.join(' · '):'nothing spent');
+  };
+  const at=e=>{const r=plot.getBoundingClientRect();pick(Math.max(0,Math.min(o.n-1,Math.floor((e.clientX-r.left)/r.width*o.n))))};
+  plot.onpointermove=plot.onpointerdown=at;
+  plot.onpointerleave=e=>{if(e.pointerType==='mouse')pick(-1)}; // after a tap the reading stays
+  plot.onblur=()=>pick(-1);
+  plot.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();pick(cur<0?(d>0?0:o.n-1):Math.max(0,Math.min(o.n-1,cur+d)))};
+  pick(-1);
+  box.querySelector('.gtab').innerHTML=`<table><thead><tr><th></th>${S.map(s=>`<th class="r">${esc(s.label)}</th>`).join('')}</tr></thead><tbody>${idx.filter(i=>o.line||tot(i)).map(i=>`<tr><td>${esc(o.name(i))}</td>${S.map(s=>`<td class="r num">${s.vals[i]==null?'':esc(money(s.vals[i]))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+let gCat='';
+function renderGraphs(){
+  const m=$('#ovMonth').value||thisYM(),src=vis(),cur=src.filter(e=>ym(e.date)===m),ks=viewP?[viewP]:P,dim=daysIn(m),day=e=>+e.date.slice(8);
+  const people=(n,list,at)=>ks.map(k=>{const vals=Array(n).fill(0);list.forEach(e=>{const i=at(e);if(i>=0&&i<n)vals[i]+=share(e,k)});return {label:plabel(k),color:pColor(k),vals}});
+  const total=(S,i)=>S.reduce((t,s)=>t+s.vals[i],0),peak=(S,n)=>[...Array(n).keys()].reduce((b,i)=>total(S,i)>total(S,b)?i:b,0);
+  const dName=i=>dFmt(m+'-'+pad(i+1)),none='Nothing spent in '+mLong(m)+' yet.',has=cur.length>0;
+  const xs=i=>i%7===0?String(i+1):'';
+
+  const D=people(dim,cur,e=>day(e)-1),dp=peak(D,dim);
+  drawGraph('gDaily',{n:dim,series:D,xs,name:dName,rest:has?`${dName(dp)} was the biggest day, at ${money(total(D,dp))}. Tap a day to see it.`:none});
+
+  // this month stops at today (or at the latest expense, if one is dated ahead)
+  const lastDay=k=>k===thisYM()?Math.max(+today().slice(8),...src.filter(e=>ym(e.date)===k).map(day)):k>thisYM()?0:daysIn(k);
+  const run=k=>{const l=src.filter(e=>ym(e.date)===k),end=lastDay(k)||daysIn(k);let t=0;return Array.from({length:dim},(_,i)=>{if(i>=daysIn(k)||i>=end)return null;t+=sumV(l.filter(e=>day(e)===i+1));return t})};
+  const pm=addM(m,-1),now=run(m),before=run(pm),lim=allowView(),n=now.filter(v=>v!=null).length,same=before[Math.min(n,daysIn(pm))-1]||0,t=now[n-1]||0;
+  const R=[{label:mLong(m),color:'var(--bar)',vals:now},{label:mLong(pm),color:'var(--mute)',vals:before}];
+  if(lim&&has)R.push({label:'Allowance '+money(lim),color:'var(--mute)',dash:1,vals:Array(dim).fill(lim)});
+  drawGraph('gRun',{n:dim,line:1,series:R,xs,name:dName,rest:has?`${money(t)} by ${dName(n-1)}${same?`, ${t>same?money(t-same)+' more':t<same?money(same-t)+' less':'the same'}${t===same?' as':' than'} at the same point in ${mLong(pm)}`:''}.`:none});
+
+  // average per weekday, so a month with five Fridays doesn't make Fridays look dearer
+  const wd=d=>{const [y,mo]=m.split('-').map(Number);return (new Date(y,mo-1,d).getDay()+6)%7},cnt=Array(7).fill(0);
+  for(let d=1;d<=(lastDay(m)||dim);d++)cnt[wd(d)]++;
+  const W=people(7,cur,e=>wd(day(e)));W.forEach(s=>s.vals=s.vals.map((v,i)=>cnt[i]?Math.round(v/cnt[i]):0));
+  const wName=(i,f)=>new Date(2024,0,1+i).toLocaleDateString(undefined,{weekday:f}),wp=peak(W,7); // 1 Jan 2024 was a Monday
+  drawGraph('gWeek',{n:7,series:W,xs:i=>wName(i,'short'),name:i=>'Average '+wName(i,'long'),rest:has?`${wName(wp,'long')} costs the most, at ${money(total(W,wp))} on average in ${mLong(m)}.`:none});
+
+  const by={};cur.forEach(e=>by[e.cat]=(by[e.cat]||0)+amtV(e));
+  const cats=[...new Set([...settings.cats,...exps.map(e=>e.cat)])];if(!cats.includes(gCat))gCat='';
+  const c=gCat||Object.keys(by).sort((a,b)=>by[b]-by[a])[0]||cats[0];
+  $('#gCatSel').innerHTML=cats.map(k=>`<option ${k===c?'selected':''}>${esc(k)}</option>`).join('');
+  const ms=Array.from({length:12},(_,i)=>addM(m,i-11)),C=people(12,src.filter(e=>e.cat===c),e=>ms.indexOf(ym(e.date))),ct=ms.reduce((t,_,i)=>t+total(C,i),0);
+  drawGraph('gCat',{n:12,series:C,xs:i=>i%2?new Date(+ms[i].slice(0,4),+ms[i].slice(5)-1,1).toLocaleDateString(undefined,{month:'short'}):'',name:i=>mLong(ms[i]),rest:ct?`${money(ct)} on ${c} in the 12 months to ${mLong(m)}.`:`Nothing spent on ${c} in the 12 months to ${mLong(m)}.`});
+}
+$('#ovMonth').addEventListener('input',renderGraphs);
+$('#gCatSel').addEventListener('input',e=>{gCat=e.target.value;renderGraphs()});
+
 // budgets per person
 function renderBudgets(){
   if($('#budList').contains(document.activeElement))return;
@@ -452,7 +627,7 @@ function renderBudgets(){
 $('#budList').addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(!k)return;const v=parseAmt(t.value);
   if(t.dataset.a){if(v)settings.allow[k]=v;else delete settings.allow[k]}
   else{const c=t.dataset.b;settings.bud[k]=settings.bud[k]||{};if(v)settings.bud[k][c]=v;else delete settings.bud[k][c]}
-  saveSettings(true);toast('Budget saved');renderHero();renderOverview()});
+  saveSettings(true);toast('Budget saved');renderHero();renderOverview();renderGraphs()});
 
 function renderSettings(){
   const cs=$('#curSel');const list=CURS.includes(settings.currency)?CURS:[settings.currency,...CURS];
@@ -483,7 +658,7 @@ function renderAll(){
   $('#curA').textContent=settings.currency;
   if(document.activeElement!==$('#paid'))fillWho($('#paid'),$('#paid').value||viewP||myKey());
   syncSplit();
-  renderSeg();renderChips();renderHero();renderOverview();renderHistory();renderBudgets();renderSettings();
+  renderSeg();renderChips();renderHero();renderOverview();renderGraphs();renderHistory();renderBudgets();renderSettings();
 }
 
 
