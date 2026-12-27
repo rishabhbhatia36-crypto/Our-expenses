@@ -1,0 +1,19 @@
+name: iPhone app
+on:
+  push:
+    branches: ["claude/project-thread-jd0ems"]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcodebuild -version; swift --version; which xcodegen || true
+          xcrun simctl list devices available | tee devices.txt
+          echo "::notice title=env::$(xcodebuild -version | tr '\n' ' ') $(grep -c iPhone devices.txt) iphones; xcodegen: $(which xcodegen)"
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: devices.txt }
