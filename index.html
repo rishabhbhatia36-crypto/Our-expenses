@@ -121,11 +121,11 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;color:var(--mute);fo
 <div id="boot">Loading…</div>
 
 <div id="login" hidden>
-  <form id="loginF" autocomplete="on">
+  <form id="loginF" autocomplete="on" method="post" action="./">
     <h1>Our expenses</h1>
     <p>Sign in with your email and password. You stay signed in on this device.</p>
-    <label>Email<input id="lEmail" type="email" autocomplete="username" required></label>
-    <label>Password<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <label>Email<input id="lEmail" name="email" type="email" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
     <div id="loginErr" role="alert"></div>
     <button class="save" id="lBtn">Sign in</button>
   </form>
@@ -506,8 +506,10 @@ const softReload=()=>{clearTimeout(reloadT);reloadT=setTimeout(()=>loadAll().cat
 
 async function enter(session){
   myId=(session.user.email||'').toLowerCase();
-  const {data:mem,error}=await sb.from('members').select('email,person');
-  if(error||!mem||!mem.length){
+  let mem=null,error=null;
+  for(let i=0;i<4;i++){({data:mem,error}=await sb.from('members').select('email,person'));if(!error)break;$('#boot').textContent='Waking up the database…';await new Promise(r=>setTimeout(r,4000))}
+  if(error){$('#boot').textContent='Could not reach the database. Check your connection and reload.';return}
+  if(!mem||!mem.length){
     $('#boot').hidden=true;$('#app').hidden=true;$('#login').hidden=false;
     $('#loginErr').textContent='This email is not set up for this tracker yet.';await sb.auth.signOut();return;
   }
@@ -527,7 +529,8 @@ $('#loginF').addEventListener('submit',async e=>{
   const {data,error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});
   $('#lBtn').disabled=false;
   if(error){$('#loginErr').textContent=/invalid/i.test(error.message)?'Email or password is wrong.':error.message;return}
-  enter(data.session);
+  $('#login').hidden=true;$('#boot').hidden=false;
+  location.reload(); // a page change after sign-in lets the phone offer to save the password
 });
 $('#setPass').addEventListener('click',async()=>{
   const p=$('#newPass').value;if(p.length<8){toast('Use at least 8 characters');return}
