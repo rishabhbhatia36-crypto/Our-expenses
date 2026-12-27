@@ -364,6 +364,10 @@ dialog{border:var(--edge)}dialog::backdrop{background:rgba(8,10,12,.5)}
       <div class="graph" id="gWeek"><h3>By day of the week</h3><p class="gread" aria-live="polite"></p><div class="gplot" tabindex="0" role="img"></div><div class="leg"></div><details><summary>Show the numbers</summary><div class="gtab"></div></details></div>
       <div class="graph" id="gCat"><h3>One category over time</h3><select id="gCatSel" aria-label="Category to graph"></select><p class="gread" aria-live="polite"></p><div class="gplot" tabindex="0" role="img"></div><div class="leg"></div><details><summary>Show the numbers</summary><div class="gtab"></div></details></div>
     </div>
+    <div class="expbar" id="exportBar">
+      <div><h3>Export your expenses</h3><p class="mute">Choose the dates and get a file for Excel or Google Sheets.</p></div>
+      <button class="pri" id="exportBtn" type="button">Export</button>
+    </div>
   </section>
   <section id="v-history" hidden>
     <h2>Every expense</h2>
@@ -408,10 +412,6 @@ dialog{border:var(--edge)}dialog::backdrop{background:rgba(8,10,12,.5)}
       </div>
     </div>
   </section>
-  <div class="expbar" id="exportBar">
-  <div><h3>Export your expenses</h3><p class="mute">Choose the dates and get a file for Excel or Google Sheets.</p></div>
-  <button class="pri" id="exportBtn" type="button">Export</button>
-</div>
   <footer>Saved online and shared between the two of you.</footer>
 </main>
 </div>
