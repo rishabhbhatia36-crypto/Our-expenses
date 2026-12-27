@@ -67,8 +67,11 @@ struct AddView: View {
         .onChange(of: store.picked, initial: true) { _, p in
             guard let p else { return }
             if s.settings.cats.contains(p) { cat = p }
-            typing = .amount
             store.picked = nil
+            Task { // the screen has to be up before the keyboard can open
+                try? await Task.sleep(for: .milliseconds(350))
+                typing = .amount
+            }
         }
         .onChange(of: store.view) { who = nil }
         .onChange(of: s.settings.cats) { _, c in if !c.contains(cat) { cat = "" } }

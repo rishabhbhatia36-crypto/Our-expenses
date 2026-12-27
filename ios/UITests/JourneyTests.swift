@@ -1,8 +1,9 @@
 import XCTest
 
 /// Uses the app the way a person would, on a simulated iPhone, against tools/fake-server.py.
+@MainActor
 final class JourneyTests: XCTestCase {
-    static let server = "http://127.0.0.1:54999"
+    nonisolated static let server = "http://127.0.0.1:54999"
     let app = XCUIApplication()
 
     override func setUp() async throws {
@@ -19,13 +20,13 @@ final class JourneyTests: XCTestCase {
 
     func rows() async throws -> [[String: Any]] { try JSONSerialization.jsonObject(with: try await call("rows")) as! [[String: Any]] }
 
-    @MainActor func launch() {
+    func launch() {
         app.launchEnvironment["TEST_SERVER"] = Self.server
         app.launch()
     }
 
     /// Starts signed in, whatever the previous test left behind.
-    @MainActor func start(_ who: String = "sam", _ password: String = "test-password-1") {
+    func start(_ who: String = "sam", _ password: String = "test-password-1") {
         launch()
         if app.tabBars.buttons["Settings"].waitForExistence(timeout: 4) {
             signOut()
@@ -34,7 +35,7 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Add"].waitForExistence(timeout: 20))
     }
 
-    @MainActor func signIn(_ who: String, _ password: String) {
+    func signIn(_ who: String, _ password: String) {
         let e = app.textFields["email"]
         XCTAssertTrue(e.waitForExistence(timeout: 20))
         e.tap()
@@ -43,7 +44,7 @@ final class JourneyTests: XCTestCase {
         app.secureTextFields["password"].typeText(password + "\n")
     }
 
-    @MainActor func signOut() {
+    func signOut() {
         app.tabBars.buttons["Settings"].tap()
         let b = app.buttons["signOut"]
         reach(b)
@@ -52,18 +53,18 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(app.textFields["email"].waitForExistence(timeout: 10))
     }
 
-    @MainActor func reach(_ e: XCUIElement) {
+    func reach(_ e: XCUIElement) {
         for _ in 0..<25 where !(e.exists && e.isHittable) { app.swipeUp(velocity: .fast) }
         XCTAssertTrue(e.exists && e.isHittable, "\(e)")
     }
 
-    @MainActor func shot(_ name: String) {
+    func shot(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["SHOTS"] else { return }
         Thread.sleep(forTimeInterval: 1)
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
     }
 
-    @MainActor func text(_ contains: String, _ timeout: TimeInterval = 8, line: UInt = #line) {
+    func text(_ contains: String, _ timeout: TimeInterval = 8, line: UInt = #line) {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", contains)).firstMatch.waitForExistence(timeout: timeout), contains, line: line)
     }
 
@@ -72,7 +73,7 @@ final class JourneyTests: XCTestCase {
         XCTFail(what, line: line)
     }
 
-    @MainActor func addExpense(_ amount: String, _ cat: String) {
+    func addExpense(_ amount: String, _ cat: String) {
         app.tabBars.buttons["Add"].tap()
         let a = app.textFields["amount"]
         a.tap(); a.typeText(amount)
@@ -85,7 +86,7 @@ final class JourneyTests: XCTestCase {
 
     // MARK: Journeys
 
-    @MainActor func testSigningIn() async throws {
+    func testSigningIn() async throws {
         launch()
         if app.tabBars.buttons["Settings"].waitForExistence(timeout: 4) { signOut() }
         shot("0-sign-in")
@@ -102,7 +103,7 @@ final class JourneyTests: XCTestCase {
         text("not set up for this tracker")
     }
 
-    @MainActor func testAddUndoEditDelete() async throws {
+    func testAddUndoEditDelete() async throws {
         start()
         let before = app.staticTexts["monthTotal"]
         XCTAssertTrue(before.waitForExistence(timeout: 10))
@@ -141,7 +142,7 @@ final class JourneyTests: XCTestCase {
         try await eventually("delete reaches the server") { try await !self.rows().contains { $0["amt"] as? Double == 77.7 } }
     }
 
-    @MainActor func testSharedExpense() async throws {
+    func testSharedExpense() async throws {
         start("alex", "test-password-2")
         app.textFields["amount"].tap(); app.textFields["amount"].typeText("200")
         app.buttons["cat-Eating out"].tap()
@@ -154,7 +155,7 @@ final class JourneyTests: XCTestCase {
         try await eventually("split is stored as Sam's part") { try await self.rows().contains { $0["amt"] as? Double == 200 && $0["who"] as? String == "ab" && abs(($0["sa"] as? Double ?? 0) - 0.3) < 0.001 } }
     }
 
-    @MainActor func testWithoutAConnection() async throws {
+    func testWithoutAConnection() async throws {
         start()
         try await call("offline?on=1")
         addExpense("55.5", "Travel")
@@ -167,7 +168,7 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["waiting"].waitForNonExistence(timeout: 20))
     }
 
-    @MainActor func testPartnersExpenseShowsUpByItself() async throws {
+    func testPartnersExpenseShowsUpByItself() async throws {
         start()
         app.tabBars.buttons["History"].tap()
         let today = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withFullDate])
@@ -175,7 +176,7 @@ final class JourneyTests: XCTestCase {
         text("Surprise", 25)
     }
 
-    @MainActor func testOverviewBudgetsSettings() async throws {
+    func testOverviewBudgetsSettings() async throws {
         start()
         app.tabBars.buttons["Overview"].tap()
         text("spending")
@@ -215,7 +216,7 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["cat-Coffee"].waitForExistence(timeout: 5))
     }
 
-    @MainActor func testWidgetLinksOpenTheRightScreen() async throws {
+    func testWidgetLinksOpenTheRightScreen() async throws {
         start()
         app.tabBars.buttons["Settings"].tap()
         app.open(URL(string: "ourexpenses://add?cat=Eating%20out")!)

@@ -60,8 +60,6 @@ struct MonthProvider: AppIntentTimelineProvider {
     func timeline(for c: MonthIntent, in context: Context) async -> Timeline<Entry> { Entry.timeline(c.who) }
 }
 
-private extension Snapshot { static var rolledSample: Snapshot { Entry.sample } }
-
 struct MonthWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "month", intent: MonthIntent.self, provider: MonthProvider()) { e in

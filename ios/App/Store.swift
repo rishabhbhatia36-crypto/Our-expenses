@@ -62,8 +62,7 @@ final class Store {
     func follow() async {
         while !Task.isCancelled {
             if stats.today != Day.today() { pull() }
-            if phase == .starting { await engine.start() }
-            await engine.sync()
+            if phase == .starting { await engine.start() } else { await engine.sync() }
             try? await Task.sleep(for: .seconds(link == .unreachable ? 5 : 15))
         }
     }
