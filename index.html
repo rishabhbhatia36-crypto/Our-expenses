@@ -80,6 +80,9 @@ h3{font-size:18px;margin:0 0 14px}
 .chip[aria-pressed=true] .tile{background:var(--h);color:#fff;transform:scale(1.1);box-shadow:0 0 0 3px #fff,0 0 0 5.5px var(--h)}
 .more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:14px}
 .note{grid-column:1/-1}
+.more{grid-template-columns:minmax(0,10fr) minmax(0,11fr)}#rep{padding:8px 28px 8px 12px;background-position:right 8px center}
+#recList .item{background:none;color:inherit;border-radius:0;padding:8px 0}
+.hint{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}
 .splitl{display:flex;align-items:center;gap:10px;font-size:14px}.splitl select{width:auto;flex:1}
 .save{width:100%;background:var(--sky);color:#fff;font-size:18px;min-height:56px;border-radius:18px;box-shadow:0 8px 20px rgba(209,26,91,.32)}
 .save:disabled{background:#ecd8d8;color:#755a78;box-shadow:none;cursor:default}
@@ -329,7 +332,9 @@ dialog{border:var(--edge)}dialog::backdrop{background:rgba(8,10,12,.5)}
         <div class="chips" id="chips" role="group" aria-label="Category"></div>
         <div class="more">
           <input type="date" id="date" aria-label="Date">
-          <select id="paid" aria-label="Whose expense"></select>
+          <select id="rep" aria-label="Repeat"></select>
+          <p class="hint" id="repHint" role="status" hidden></p>
+          <select id="paid" class="note" aria-label="Whose expense"></select>
           <label class="note splitl" id="splitRow" hidden>Split: your share <select id="share" aria-label="Your share of this expense"></select></label>
           <input id="note" class="note" placeholder="Note (optional)" aria-label="Note">
         </div>
@@ -346,6 +351,10 @@ dialog{border:var(--edge)}dialog::backdrop{background:rgba(8,10,12,.5)}
         <div class="panel">
           <h3 style="margin-bottom:6px">Latest</h3>
           <ul class="recent" id="recent"></ul>
+        </div>
+        <div class="panel">
+          <h3 style="margin-bottom:6px">Recurring</h3>
+          <div id="recList"></div>
         </div>
       </div>
     </div>
@@ -418,10 +427,12 @@ dialog{border:var(--edge)}dialog::backdrop{background:rgba(8,10,12,.5)}
 
 <dialog id="dlg">
   <form method="dialog" class="f" id="ef">
-    <h3 style="margin:0">Edit expense</h3>
+    <h3 style="margin:0" id="eTitle">Edit expense</h3>
     <label>Amount<input id="eAmt" inputmode="decimal"></label>
     <label>Category<select id="eCat"></select></label>
-    <label>Date<input type="date" id="eDate"></label>
+    <label><span id="eDateL">Date</span><input type="date" id="eDate"></label>
+    <label id="eRepRow" hidden>Repeat<select id="eRep"></select></label>
+    <p class="hint" id="eRepHint" role="status" hidden></p>
     <label>Whose expense<select id="eWho"></select></label>
     <label id="eSplitRow" hidden>Your share<select id="eShare"></select></label>
     <label>Note<input id="eNote"></label>
@@ -450,7 +461,7 @@ const CURS=['AED','USD','EUR','GBP','INR','SAR','QAR','OMR','KWD','BHD','PKR','C
 const P=['a','b'];
 const DEF_SET=()=>({currency:'AED',cats:DEF_CATS.slice(),bud:{a:{},b:{}},allow:{},income:0,names:{a:'Rishabh',b:'Wife'}});
 const CFG=window.EXPENSES_CONFIG||{};
-let sb=null,myId='',myPerson='a',exps=[],settings=DEF_SET(),selCat='',editing=null,viewP='';
+let sb=null,myId='',myPerson='a',exps=[],recs=[],settings=DEF_SET(),selCat='',editing=null,editRec=null,viewP='';
 try{viewP=localStorage.getItem('exp-view')||''}catch{}
 if(!P.includes(viewP))viewP='';
 
@@ -553,6 +564,81 @@ function saveSettings(quiet){
   if(!quiet)renderAll();
 }
 
+// ---- recurring expenses ----
+// The database adds what has come due (post_recurring in schema.sql); the page only keeps the rules.
+const REPS=[['week',1,'Every week'],['week',2,'Every 2 weeks'],['month',1,'Every month'],['month',3,'Every 3 months'],['month',6,'Every 6 months'],['year',1,'Every year']];
+const repTxt=(u,n)=>(REPS.find(r=>r[0]===u&&r[1]===n)||[0,0,`Every ${n} ${u}s`])[2];
+const isRec=e=>e.id.startsWith('r_');
+const dFull=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:y===new Date().getFullYear()?undefined:'numeric'})};
+// same rule as recurring_date in the database: count from the start, and stop at the month's last day
+function occ(s,u,n,k){
+  const [y,m,d]=s.split('-').map(Number);let x;
+  if(u==='week')x=new Date(y,m-1,d+7*n*k);
+  else{const t=m-1+(u==='year'?12:1)*n*k;x=new Date(y,t,Math.min(d,new Date(y,t+1,0).getDate()))}
+  return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+}
+const repOf=v=>{const [u,n]=v.split('-');return {unit:u,every:+n}};
+const fillRep=(sel,val,none)=>{sel.innerHTML=(none?'<option value="">One time</option>':'')+[...REPS,...(!val||REPS.some(r=>r[0]+'-'+r[1]===val)?[]:[[repOf(val).unit,repOf(val).every,repTxt(repOf(val).unit,repOf(val).every)]])].map(([u,n,l])=>`<option value="${u}-${n}" ${u+'-'+n===val?'selected':''}>${l}</option>`).join('')};
+const yearAgo=()=>{const [y,m,d]=today().split('-');return (y-1)+'-'+m+'-'+d};
+// what saving this date and frequency will do, in words; bad when the date can't be used
+function plan(date,rep){
+  if(!date)return {bad:1,t:'Choose a date.'};
+  if(date<yearAgo())return {bad:1,t:'The first date can be up to a year ago.'};
+  const {unit,every}=repOf(rep),every_=repTxt(unit,every).toLowerCase();let k=0;
+  while(occ(date,unit,every,k)<=today())k++;
+  const nx=dFull(occ(date,unit,every,k));
+  return {t:!k?`Will be added by itself on ${nx}, then ${every_}.`:k===1?`Adds one for ${date===today()?'today':dFull(date)}, then ${every_}. Next on ${nx}.`:`Adds ${k} now, starting ${dFull(date)}, then ${every_}. Next on ${nx}.`};
+}
+function syncRep(){
+  const v=$('#rep').value,h=$('#repHint');h.hidden=!v;if(v)h.textContent=plan($('#date').value,v).t;
+  if(!saving)saveLook('');
+}
+['#rep','#date'].forEach(s=>$(s).addEventListener('input',syncRep));
+const recRow=r=>({id:r.id,amt:r.amt,cat:r.cat,note:r.note,who:r.who,sa:r.who==='ab'?(r.sa??.5):null,start:r.start,unit:r.unit,every:r.every,done:r.done,by_email:r.by_email});
+async function loadRecs(){
+  const get=async()=>{const {data,error}=await sb.from('recurring').select('*').order('next');if(error)throw error;recs=data.map(r=>({...r,amt:+r.amt,sa:r.sa==null?null:+r.sa}))};
+  await get();
+  if(!recs.some(r=>r.next<=today()))return 0;
+  const {data,error}=await sb.rpc('post_recurring',{p_today:today()});if(error)throw error;
+  await get();return data;
+}
+async function addRec(x){
+  const {error}=await sb.from('recurring').insert(recRow(x));if(error)throw error;
+  await refresh();
+}
+async function delRec(id,withExps){
+  const {error}=await sb.from('recurring').delete().eq('id',id);if(error)throw error;
+  const ids=withExps?exps.filter(e=>e.id.startsWith('r_'+id+'_')).map(e=>e.id):[];
+  if(ids.length){const {error}=await sb.from('expenses').delete().in('id',ids);if(error)throw error}
+  await refresh();
+}
+// the change is already saved here, so a failed reload is only a warning
+const refresh=()=>loadAll(true).catch(()=>warn('Could not refresh. Check your connection.'));
+const tryUndo=f=>()=>f().catch(()=>toast('Could not undo. Check your connection.'));
+function renderRecs(){
+  setH('#recList',recs.length?recs.map(r=>`<button type="button" class="item" data-r="${esc(r.id)}">${tile(r.cat,'s')}<span><b>${esc(r.note||r.cat)}</b><small>${esc(repTxt(r.unit,r.every))} · next ${esc(dFull(r.next))} · ${esc(whoTxt(r))}</small></span><b class="amt">${esc(money(r.amt))}</b></button>`).join(''):'<div class="mute" style="font-size:14px">Rent, subscriptions and other regular costs. When you add one, choose how often it repeats.</div>');
+}
+$('#recList').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b)openRec(b.dataset.r)});
+function openRec(id){
+  const r=recs.find(x=>x.id===id);if(!r)return;
+  fillEdit({...r,date:r.next});editRec=r;editing=null;
+  fillRep($('#eRep'),r.unit+'-'+r.every);
+  $('#eTitle').textContent='Edit recurring expense';$('#eDateL').textContent='Next date';$('#eRepRow').hidden=false;syncERep();
+  $('#eDel').textContent='Stop repeating';$('#dlg').showModal();
+}
+const recMoved=()=>$('#eDate').value!==editRec.next||$('#eRep').value!==editRec.unit+'-'+editRec.every;
+function syncERep(){const h=$('#eRepHint');h.hidden=!editRec;if(editRec)h.textContent=(recMoved()?plan($('#eDate').value,$('#eRep').value).t+' ':'')+'Expenses already added stay as they are.'}
+['#eRep','#eDate'].forEach(s=>$(s).addEventListener('input',syncERep));
+async function saveRec(x){
+  const moved=recMoved();
+  if(moved&&plan($('#eDate').value,$('#eRep').value).bad){$('#eDate').focus();return}
+  if(moved)Object.assign(x,{start:$('#eDate').value,done:0},repOf($('#eRep').value));
+  try{
+    const {data,error}=await sb.from('recurring').update(x).eq('id',editRec.id).select('id');if(error)throw error;
+    $('#dlg').close();await refresh();toast(data.length?'Updated':'It was already removed');
+  }catch{toast('Could not save the change')}
+}
+
 // view switch
 function renderSeg(){
   setH('#seg',[['','Both'],['a',plabel('a')],['b',plabel('b')]].map(([k,l])=>`<button type="button" data-p="${k}">${esc(l)}</button>`).join(''));
@@ -570,7 +656,7 @@ function renderChips(){
 }
 let saving=false;
 function validate(){const ok=!saving&&!!(parseAmt($('#amt').value)&&selCat);$('#saveBtn').disabled=!ok;$('#saveBtn').classList.toggle('ready',ok);if(ok)saveLook('')}
-function saveLook(s){clearTimeout(saveLook.t);$('#saveBtn').classList.toggle('done',s==='done');$('#saveI').hidden=s!=='done';$('#saveT').textContent=s==='done'?'Saved':s==='busy'?'Saving…':'Save expense';if(s==='done')saveLook.t=setTimeout(()=>saveLook(''),1400)}
+function saveLook(s){clearTimeout(saveLook.t);$('#saveBtn').classList.toggle('done',s==='done');$('#saveI').hidden=s!=='done';$('#saveT').textContent=s==='done'?'Saved':s==='busy'?'Saving…':$('#rep').value?'Save recurring expense':'Save expense';if(s==='done')saveLook.t=setTimeout(()=>saveLook(''),1400)}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;selCat=b.dataset.c;renderChips();if(parseAmt($('#amt').value))$('#amt').blur();else $('#amt').focus()});
 $('#amt').addEventListener('input',()=>{validate();replay($('#amt'),'bump')});
 $('#add').addEventListener('submit',async e=>{
@@ -579,8 +665,10 @@ $('#add').addEventListener('submit',async e=>{
   const w=$('#paid').value||myKey();
   const x={id:newId(),amt,cat:selCat,date:$('#date').value||today(),note:$('#note').value.trim().slice(0,200),who:w,by:myId,at:Date.now()};
   if(w==='ab')x.sa=toSa(+$('#share').value);
+  const rep=$('#rep').value;
+  if(rep&&plan($('#date').value,rep).bad){$('#date').focus();replay($('#repHint'),'shake');return}
   saving=true;validate();saveLook('busy');
-  try{await putExp(x);$('#amt').value='';$('#note').value='';selCat='';$('#date').value=today();$('#paid').value=viewP||myKey();syncSplit();saving=false;renderChips();saveLook('done');setTimeout(()=>replay($('#mTot'),'bump'),500);navigator.vibrate?.(15);const li=$('#recent li');if(li)replay(li,'new');toast('Saved '+money(amt)+' · '+x.cat+' · '+(w==='ab'?'shared':w===myKey()?'yours':pname(w)+"'s"),()=>delExp(x.id))}
+  try{if(rep)await addRec({...x,start:x.date,...repOf(rep),done:0,by_email:myId});else await putExp(x);$('#rep').value='';$('#amt').value='';$('#note').value='';selCat='';$('#date').value=today();$('#paid').value=viewP||myKey();syncSplit();saving=false;syncRep();renderChips();saveLook('done');setTimeout(()=>replay($('#mTot'),'bump'),500);navigator.vibrate?.(15);const li=$('#recent li');if(li)replay(li,'new');toast('Saved '+money(amt)+' · '+x.cat+' · '+(rep?repTxt(...Object.values(repOf(rep))).toLowerCase():w==='ab'?'shared':w===myKey()?'yours':pname(w)+"'s"),rep?tryUndo(()=>delRec(x.id,true)):()=>delExp(x.id))}
   catch{saving=false;saveLook('');toast('Could not save. Check your connection and try again.');validate();replay($('#saveBtn'),'shake')}
 });
 function fillWho(sel,val){sel.innerHTML=[...P,'ab'].map(k=>`<option value="${k}" ${k===val?'selected':''}>${esc(k==='ab'?'Both of us (split)':k===myKey()?'My expense':pname(k)+"'s expense")}</option>`).join('')}
@@ -653,7 +741,7 @@ function renderHistory(){
   const rows=f.slice(0,300);
   const amtF=e=>P.includes(fw2)?share(e,fw2):e.amt,days=[];
   rows.forEach(e=>{const d=days[days.length-1];if(d&&d.k===e.date)d.l.push(e);else days.push({k:e.date,l:[e]})});
-  setH('#hList',f.length?days.map(d=>`<div class="day"><span>${esc(dayName(d.k))}</span><span>${esc(money(d.l.reduce((t,e)=>t+amtF(e),0)))}</span></div><div class="list">${d.l.map(e=>`<button type="button" class="item" data-e="${esc(e.id)}">${tile(e.cat,'s')}<span><b>${esc(e.cat)}</b><small>${e.note?esc(e.note)+' · ':''}${esc(whoTxt(e))}</small></span><span class="amt"><b>${esc(money(e.amt))}</b>${pk(e)==='ab'?`<small>you ${esc(money(share(e,myKey())))}</small>`:''}</span></button>`).join('')}</div>`).join('')+(f.length>300?'<p class="mute">Showing the latest 300. Use the filters to narrow down.</p>':''):`<div class="empty">${exps.length?'No expenses match these filters.':'No expenses yet. Tap Add to log the first one.'}</div>`);
+  setH('#hList',f.length?days.map(d=>`<div class="day"><span>${esc(dayName(d.k))}</span><span>${esc(money(d.l.reduce((t,e)=>t+amtF(e),0)))}</span></div><div class="list">${d.l.map(e=>`<button type="button" class="item" data-e="${esc(e.id)}">${tile(e.cat,'s')}<span><b>${esc(e.cat)}</b><small>${e.note?esc(e.note)+' · ':''}${isRec(e)?'Recurring · ':''}${esc(whoTxt(e))}</small></span><span class="amt"><b>${esc(money(e.amt))}</b>${pk(e)==='ab'?`<small>you ${esc(money(share(e,myKey())))}</small>`:''}</span></button>`).join('')}</div>`).join('')+(f.length>300?'<p class="mute">Showing the latest 300. Use the filters to narrow down.</p>':''):`<div class="empty">${exps.length?'No expenses match these filters.':'No expenses yet. Tap Add to log the first one.'}</div>`);
 }
 ['#q','#fCat','#fWho','#fMonth'].forEach(s=>$(s).addEventListener('input',renderHistory));
 $('#ovMonth').addEventListener('input',()=>{renderOverview();play()});
@@ -709,24 +797,32 @@ $('#exportF').addEventListener('submit',async e=>{
 });
 
 function openEdit(id){
-  const e=exps.find(x=>x.id===id);if(!e)return;editing=e;
+  const e=exps.find(x=>x.id===id);if(!e)return;
+  fillEdit(e);editing=e;editRec=null;
+  $('#eTitle').textContent='Edit expense';$('#eDateL').textContent='Date';$('#eRepRow').hidden=true;syncERep();
+  $('#eDel').textContent='Delete';$('#dlg').showModal();
+}
+function fillEdit(e){
   $('#eAmt').value=e.amt;$('#eDate').value=e.date;$('#eNote').value=e.note||'';
   const cats=[...new Set([...settings.cats,e.cat])];
   $('#eCat').innerHTML=cats.map(c=>`<option ${c===e.cat?'selected':''}>${esc(c)}</option>`).join('');
   fillWho($('#eWho'),pk(e));fillShare($('#eShare'),pk(e)==='ab'?myShareOf(e):50);$('#eSplitRow').hidden=pk(e)!=='ab';
-  $('#eDel').textContent='Delete';$('#dlg').showModal();
 }
 $('#eCancel').addEventListener('click',()=>$('#dlg').close());
 $('#eWho').addEventListener('change',()=>$('#eSplitRow').hidden=$('#eWho').value!=='ab');
 $('#ef').addEventListener('submit',async ev=>{
-  ev.preventDefault();if(!editing)return;
+  ev.preventDefault();if(!editing&&!editRec)return;
   const amt=parseAmt($('#eAmt').value);if(!amt){$('#eAmt').focus();return}
+  if(editRec){const who=$('#eWho').value;return saveRec({amt,cat:$('#eCat').value,note:$('#eNote').value.trim().slice(0,200),who,sa:who==='ab'?toSa(+$('#eShare').value):null})}
   const x=Object.assign({},editing,{amt,cat:$('#eCat').value,date:$('#eDate').value||editing.date,note:$('#eNote').value.trim().slice(0,200),who:$('#eWho').value});
   if(x.who==='ab')x.sa=toSa(+$('#eShare').value);else delete x.sa;
   try{await putExp(x);$('#dlg').close();toast('Updated')}catch{toast('Could not save the change')}
 });
 $('#eDel').addEventListener('click',async()=>{
-  const b=$('#eDel');if(b.textContent==='Delete'){b.textContent='Tap again to delete';return}
+  const b=$('#eDel');if(!b.textContent.startsWith('Tap')){b.textContent=editRec?'Tap again to stop':'Tap again to delete';return}
+  if(editRec){const o=editRec;
+    try{await delRec(o.id);$('#dlg').close();toast('Stopped repeating '+(o.note||o.cat),tryUndo(()=>addRec(o)))}catch{toast('Could not stop it')}
+    return}
   const old=Object.assign({},editing);
   try{await delExp(old.id);$('#dlg').close();toast('Deleted '+money(old.amt)+' · '+old.cat,()=>putExp(old))}catch{toast('Could not delete')}
 });
@@ -855,13 +951,14 @@ function renderAll(){
   $('#curA').textContent=settings.currency;
   if(document.activeElement!==$('#paid'))fillWho($('#paid'),$('#paid').value||viewP||myKey());
   syncSplit();
-  renderSeg();renderChips();renderHero();renderOverview();renderGraphs();renderHistory();renderBudgets();renderSettings();
+  renderSeg();renderChips();renderHero();renderRecs();renderOverview();renderGraphs();renderHistory();renderBudgets();renderSettings();
 }
 
 
 // ---- data loading, sign-in ----
-async function loadAll(){
-  const rows=[];
+async function loadAll(quiet){
+  const rows=[];let added=0;
+  try{added=await loadRecs()}catch{} // the expenses still load, and the next refresh tries again
   for(let from=0;;from+=1000){
     const {data,error}=await sb.from('expenses').select('*').order('date',{ascending:false}).range(from,from+999);
     if(error)throw error;rows.push(...data);if(data.length<1000)break;
@@ -872,6 +969,7 @@ async function loadAll(){
   settings=normSet(s&&s.data);
   $('#sync').textContent='· synced';warn('');
   renderAll();
+  if(added&&!quiet)toast(`Added ${added} recurring expense${added>1?'s':''}`);
 }
 let reloadT=null;
 const softReload=()=>{clearTimeout(reloadT);reloadT=setTimeout(()=>loadAll().catch(()=>warn('Could not refresh. Check your connection.')),300)};
@@ -893,7 +991,8 @@ async function enter(session){
   try{await loadAll();play()}catch{warn('Could not load expenses. Reload the page to try again.')}
   $('#me').textContent=pname(myPerson);
   sb.channel('db').on('postgres_changes',{event:'*',schema:'public',table:'expenses'},softReload)
-    .on('postgres_changes',{event:'*',schema:'public',table:'settings'},softReload).subscribe();
+    .on('postgres_changes',{event:'*',schema:'public',table:'settings'},softReload)
+    .on('postgres_changes',{event:'*',schema:'public',table:'recurring'},softReload).subscribe();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&myId)softReload()});
 
@@ -912,7 +1011,7 @@ $('#setPass').addEventListener('click',async()=>{
 });
 $('#signOut').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
 
-$('#date').value=today();
+$('#date').value=today();fillRep($('#rep'),'',true);
 show(location.hash.slice(1));
 (async()=>{
   if(!CFG.url||!CFG.key||!window.supabase){$('#bootT').textContent='The site is not connected to its database yet.';return}
