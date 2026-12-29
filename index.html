@@ -80,9 +80,9 @@ h3{font-size:18px;margin:0 0 14px}
 .chip[aria-pressed=true] .tile{background:var(--h);color:#fff;transform:scale(1.1);box-shadow:0 0 0 3px #fff,0 0 0 5.5px var(--h)}
 .more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:14px}
 .note{grid-column:1/-1}
-.more{grid-template-columns:minmax(0,10fr) minmax(0,11fr)}#rep{padding:8px 28px 8px 12px;background-position:right 8px center}
 #recList .item{background:none;color:inherit;border-radius:0;padding:8px 0}
-.hint{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}
+#recAdd{width:100%;margin-top:12px;font-size:15px}
+.hint{margin:0;font-size:14px;color:var(--mute)}
 .splitl{display:flex;align-items:center;gap:10px;font-size:14px}.splitl select{width:auto;flex:1}
 .save{width:100%;background:var(--sky);color:#fff;font-size:18px;min-height:56px;border-radius:18px;box-shadow:0 8px 20px rgba(209,26,91,.32)}
 .save:disabled{background:#ecd8d8;color:#755a78;box-shadow:none;cursor:default}
@@ -332,9 +332,7 @@ dialog{border:var(--edge)}dialog::backdrop{background:rgba(8,10,12,.5)}
         <div class="chips" id="chips" role="group" aria-label="Category"></div>
         <div class="more">
           <input type="date" id="date" aria-label="Date">
-          <select id="rep" aria-label="Repeat"></select>
-          <p class="hint" id="repHint" role="status" hidden></p>
-          <select id="paid" class="note" aria-label="Whose expense"></select>
+          <select id="paid" aria-label="Whose expense"></select>
           <label class="note splitl" id="splitRow" hidden>Split: your share <select id="share" aria-label="Your share of this expense"></select></label>
           <input id="note" class="note" placeholder="Note (optional)" aria-label="Note">
         </div>
@@ -355,6 +353,7 @@ dialog{border:var(--edge)}dialog::backdrop{background:rgba(8,10,12,.5)}
         <div class="panel">
           <h3 style="margin-bottom:6px">Recurring</h3>
           <div id="recList"></div>
+          <button class="ghost" id="recAdd" type="button">Add recurring expense</button>
         </div>
       </div>
     </div>
@@ -436,7 +435,7 @@ dialog{border:var(--edge)}dialog::backdrop{background:rgba(8,10,12,.5)}
     <label>Whose expense<select id="eWho"></select></label>
     <label id="eSplitRow" hidden>Your share<select id="eShare"></select></label>
     <label>Note<input id="eNote"></label>
-    <div class="dbtn"><button type="button" class="del" id="eDel">Delete</button><span style="display:flex;gap:8px"><button type="button" class="ghost" id="eCancel">Cancel</button><button type="submit" class="pri" id="eSave">Save</button></span></div>
+    <div class="dbtn"><button type="button" class="del" id="eDel">Delete</button><span style="display:flex;gap:8px;margin-left:auto"><button type="button" class="ghost" id="eCancel">Cancel</button><button type="submit" class="pri" id="eSave">Save</button></span></div>
   </form>
 </dialog>
 <dialog id="exportDlg" aria-labelledby="xTitle">
@@ -578,7 +577,7 @@ function occ(s,u,n,k){
   return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
 }
 const repOf=v=>{const [u,n]=v.split('-');return {unit:u,every:+n}};
-const fillRep=(sel,val,none)=>{sel.innerHTML=(none?'<option value="">One time</option>':'')+[...REPS,...(!val||REPS.some(r=>r[0]+'-'+r[1]===val)?[]:[[repOf(val).unit,repOf(val).every,repTxt(repOf(val).unit,repOf(val).every)]])].map(([u,n,l])=>`<option value="${u}-${n}" ${u+'-'+n===val?'selected':''}>${l}</option>`).join('')};
+const fillRep=(sel,val)=>{sel.innerHTML=[...REPS,...(REPS.some(r=>r[0]+'-'+r[1]===val)?[]:[[repOf(val).unit,repOf(val).every,repTxt(repOf(val).unit,repOf(val).every)]])].map(([u,n,l])=>`<option value="${u}-${n}" ${u+'-'+n===val?'selected':''}>${l}</option>`).join('')};
 const yearAgo=()=>{const [y,m,d]=today().split('-');return (y-1)+'-'+m+'-'+d};
 // what saving this date and frequency will do, in words; bad when the date can't be used
 function plan(date,rep){
@@ -589,11 +588,6 @@ function plan(date,rep){
   const nx=dFull(occ(date,unit,every,k));
   return {t:!k?`Will be added by itself on ${nx}, then ${every_}.`:k===1?`Adds one for ${date===today()?'today':dFull(date)}, then ${every_}. Next on ${nx}.`:`Adds ${k} now, starting ${dFull(date)}, then ${every_}. Next on ${nx}.`};
 }
-function syncRep(){
-  const v=$('#rep').value,h=$('#repHint');h.hidden=!v;if(v)h.textContent=plan($('#date').value,v).t;
-  if(!saving)saveLook('');
-}
-['#rep','#date'].forEach(s=>$(s).addEventListener('input',syncRep));
 const recRow=r=>({id:r.id,amt:r.amt,cat:r.cat,note:r.note,who:r.who,sa:r.who==='ab'?(r.sa??.5):null,start:r.start,unit:r.unit,every:r.every,done:r.done,by_email:r.by_email});
 async function loadRecs(){
   const get=async()=>{const {data,error}=await sb.from('recurring').select('*').order('next');if(error)throw error;recs=data.map(r=>({...r,amt:+r.amt,sa:r.sa==null?null:+r.sa}))};
@@ -616,7 +610,7 @@ async function delRec(id,withExps){
 const refresh=()=>loadAll(true).catch(()=>warn('Could not refresh. Check your connection.'));
 const tryUndo=f=>()=>f().catch(()=>toast('Could not undo. Check your connection.'));
 function renderRecs(){
-  setH('#recList',recs.length?recs.map(r=>`<button type="button" class="item" data-r="${esc(r.id)}">${tile(r.cat,'s')}<span><b>${esc(r.note||r.cat)}</b><small>${esc(repTxt(r.unit,r.every))} · next ${esc(dFull(r.next))} · ${esc(whoTxt(r))}</small></span><b class="amt">${esc(money(r.amt))}</b></button>`).join(''):'<div class="mute" style="font-size:14px">Rent, subscriptions and other regular costs. When you add one, choose how often it repeats.</div>');
+  setH('#recList',recs.length?recs.map(r=>`<button type="button" class="item" data-r="${esc(r.id)}">${tile(r.cat,'s')}<span><b>${esc(r.note||r.cat)}</b><small>${esc(repTxt(r.unit,r.every))} · next ${esc(dFull(r.next))} · ${esc(whoTxt(r))}</small></span><b class="amt">${esc(money(r.amt))}</b></button>`).join(''):'<div class="mute" style="font-size:14px">Rent, subscriptions and other regular costs. They get added by themselves on their date.</div>');
 }
 $('#recList').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b)openRec(b.dataset.r)});
 function openRec(id){
@@ -624,15 +618,28 @@ function openRec(id){
   fillEdit({...r,date:r.next});editRec=r;editing=null;
   fillRep($('#eRep'),r.unit+'-'+r.every);
   $('#eTitle').textContent='Edit recurring expense';$('#eDateL').textContent='Next date';$('#eRepRow').hidden=false;syncERep();
-  $('#eDel').textContent='Stop repeating';$('#dlg').showModal();
+  $('#eDel').hidden=false;$('#eDel').textContent='Stop repeating';$('#dlg').showModal();
 }
-const recMoved=()=>$('#eDate').value!==editRec.next||$('#eRep').value!==editRec.unit+'-'+editRec.every;
-function syncERep(){const h=$('#eRepHint');h.hidden=!editRec;if(editRec)h.textContent=(recMoved()?plan($('#eDate').value,$('#eRep').value).t+' ':'')+'Expenses already added stay as they are.'}
+$('#recAdd').addEventListener('click',()=>{
+  fillEdit({amt:'',date:today(),note:'',cat:'',who:viewP||myKey()});editRec={};editing=null;
+  fillRep($('#eRep'),'month-1');
+  $('#eTitle').textContent='Add recurring expense';$('#eDateL').textContent='First date';$('#eRepRow').hidden=false;syncERep();
+  $('#eDel').hidden=true;$('#dlg').showModal();
+});
+const recMoved=()=>!editRec.id||$('#eDate').value!==editRec.next||$('#eRep').value!==editRec.unit+'-'+editRec.every;
+function syncERep(){const h=$('#eRepHint');h.hidden=!editRec;if(editRec)h.textContent=(recMoved()?plan($('#eDate').value,$('#eRep').value).t+' ':'')+(editRec.id?'Expenses already added stay as they are.':'')}
 ['#eRep','#eDate'].forEach(s=>$(s).addEventListener('input',syncERep));
 async function saveRec(x){
   const moved=recMoved();
   if(moved&&plan($('#eDate').value,$('#eRep').value).bad){$('#eDate').focus();return}
   if(moved)Object.assign(x,{start:$('#eDate').value,done:0},repOf($('#eRep').value));
+  if(!editRec.id){
+    if(!x.cat){$('#eCat').focus();return}
+    const n={...x,id:newId(),by_email:myId};$('#eSave').disabled=true;
+    try{await addRec(n);$('#dlg').close();toast('Saved '+money(n.amt)+' · '+(n.note||n.cat)+' · '+repTxt(n.unit,n.every).toLowerCase(),tryUndo(()=>delRec(n.id,true)))}
+    catch{toast('Could not save. Check your connection and try again.')}
+    $('#eSave').disabled=false;return;
+  }
   try{
     const {data,error}=await sb.from('recurring').update(x).eq('id',editRec.id).select('id');if(error)throw error;
     $('#dlg').close();await refresh();toast(data.length?'Updated':'It was already removed');
@@ -656,7 +663,7 @@ function renderChips(){
 }
 let saving=false;
 function validate(){const ok=!saving&&!!(parseAmt($('#amt').value)&&selCat);$('#saveBtn').disabled=!ok;$('#saveBtn').classList.toggle('ready',ok);if(ok)saveLook('')}
-function saveLook(s){clearTimeout(saveLook.t);$('#saveBtn').classList.toggle('done',s==='done');$('#saveI').hidden=s!=='done';$('#saveT').textContent=s==='done'?'Saved':s==='busy'?'Saving…':$('#rep').value?'Save recurring expense':'Save expense';if(s==='done')saveLook.t=setTimeout(()=>saveLook(''),1400)}
+function saveLook(s){clearTimeout(saveLook.t);$('#saveBtn').classList.toggle('done',s==='done');$('#saveI').hidden=s!=='done';$('#saveT').textContent=s==='done'?'Saved':s==='busy'?'Saving…':'Save expense';if(s==='done')saveLook.t=setTimeout(()=>saveLook(''),1400)}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;selCat=b.dataset.c;renderChips();if(parseAmt($('#amt').value))$('#amt').blur();else $('#amt').focus()});
 $('#amt').addEventListener('input',()=>{validate();replay($('#amt'),'bump')});
 $('#add').addEventListener('submit',async e=>{
@@ -665,10 +672,8 @@ $('#add').addEventListener('submit',async e=>{
   const w=$('#paid').value||myKey();
   const x={id:newId(),amt,cat:selCat,date:$('#date').value||today(),note:$('#note').value.trim().slice(0,200),who:w,by:myId,at:Date.now()};
   if(w==='ab')x.sa=toSa(+$('#share').value);
-  const rep=$('#rep').value;
-  if(rep&&plan($('#date').value,rep).bad){$('#date').focus();replay($('#repHint'),'shake');return}
   saving=true;validate();saveLook('busy');
-  try{if(rep)await addRec({...x,start:x.date,...repOf(rep),done:0,by_email:myId});else await putExp(x);$('#rep').value='';$('#amt').value='';$('#note').value='';selCat='';$('#date').value=today();$('#paid').value=viewP||myKey();syncSplit();saving=false;syncRep();renderChips();saveLook('done');setTimeout(()=>replay($('#mTot'),'bump'),500);navigator.vibrate?.(15);const li=$('#recent li');if(li)replay(li,'new');toast('Saved '+money(amt)+' · '+x.cat+' · '+(rep?repTxt(...Object.values(repOf(rep))).toLowerCase():w==='ab'?'shared':w===myKey()?'yours':pname(w)+"'s"),rep?tryUndo(()=>delRec(x.id,true)):()=>delExp(x.id))}
+  try{await putExp(x);$('#amt').value='';$('#note').value='';selCat='';$('#date').value=today();$('#paid').value=viewP||myKey();syncSplit();saving=false;renderChips();saveLook('done');setTimeout(()=>replay($('#mTot'),'bump'),500);navigator.vibrate?.(15);const li=$('#recent li');if(li)replay(li,'new');toast('Saved '+money(amt)+' · '+x.cat+' · '+(w==='ab'?'shared':w===myKey()?'yours':pname(w)+"'s"),()=>delExp(x.id))}
   catch{saving=false;saveLook('');toast('Could not save. Check your connection and try again.');validate();replay($('#saveBtn'),'shake')}
 });
 function fillWho(sel,val){sel.innerHTML=[...P,'ab'].map(k=>`<option value="${k}" ${k===val?'selected':''}>${esc(k==='ab'?'Both of us (split)':k===myKey()?'My expense':pname(k)+"'s expense")}</option>`).join('')}
@@ -800,12 +805,12 @@ function openEdit(id){
   const e=exps.find(x=>x.id===id);if(!e)return;
   fillEdit(e);editing=e;editRec=null;
   $('#eTitle').textContent='Edit expense';$('#eDateL').textContent='Date';$('#eRepRow').hidden=true;syncERep();
-  $('#eDel').textContent='Delete';$('#dlg').showModal();
+  $('#eDel').hidden=false;$('#eDel').textContent='Delete';$('#dlg').showModal();
 }
 function fillEdit(e){
   $('#eAmt').value=e.amt;$('#eDate').value=e.date;$('#eNote').value=e.note||'';
-  const cats=[...new Set([...settings.cats,e.cat])];
-  $('#eCat').innerHTML=cats.map(c=>`<option ${c===e.cat?'selected':''}>${esc(c)}</option>`).join('');
+  const cats=[...new Set([...settings.cats,...(e.cat?[e.cat]:[])])];
+  $('#eCat').innerHTML=(e.cat?'':'<option value="">Choose a category</option>')+cats.map(c=>`<option ${c===e.cat?'selected':''}>${esc(c)}</option>`).join('');
   fillWho($('#eWho'),pk(e));fillShare($('#eShare'),pk(e)==='ab'?myShareOf(e):50);$('#eSplitRow').hidden=pk(e)!=='ab';
 }
 $('#eCancel').addEventListener('click',()=>$('#dlg').close());
@@ -1011,7 +1016,7 @@ $('#setPass').addEventListener('click',async()=>{
 });
 $('#signOut').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
 
-$('#date').value=today();fillRep($('#rep'),'',true);
+$('#date').value=today();
 show(location.hash.slice(1));
 (async()=>{
   if(!CFG.url||!CFG.key||!window.supabase){$('#bootT').textContent='The site is not connected to its database yet.';return}
