@@ -80,7 +80,7 @@ h3{font-size:18px;margin:0 0 14px}
 .chip[aria-pressed=true] .tile{background:var(--h);color:#fff;transform:scale(1.1);box-shadow:0 0 0 3px #fff,0 0 0 5.5px var(--h)}
 .more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:14px}
 .note{grid-column:1/-1}
-#recList .item{background:none;color:inherit;border-radius:0;padding:8px 0}
+#recList .item,#recent .item{background:none;color:inherit;border-radius:14px;padding:8px 10px;margin:0 -10px;width:calc(100% + 20px)}
 #recAdd{width:100%;margin-top:12px;font-size:15px}
 .hint{margin:0;font-size:14px;color:var(--mute)}
 .splitl{display:flex;align-items:center;gap:10px;font-size:14px}.splitl select{width:auto;flex:1}
@@ -259,10 +259,11 @@ button,nav,.seg,.day,.grab{-webkit-user-select:none;user-select:none;-webkit-tou
 button:active{transform:scale(.97);transition-duration:.08s}
 .chip:active{transform:none}.chip:active .tile{transform:scale(.92);transition-duration:.08s}
 nav button:active{transform:none}nav button svg{transition:transform .3s var(--spring)}nav button:active svg{transform:scale(.88);transition-duration:.08s}
-.item:active,.list .item:active{transform:none;background-color:var(--card);transition-duration:0s}
+.item:active,.list .item:active,#recent .item:active,#recList .item:active{transform:none;background-color:var(--card);transition-duration:0s}
 body[data-view] header{padding-bottom:20px}.hero{margin-top:0}main.wrap,body[data-view=add] main.wrap{padding-top:6px}
 .big{letter-spacing:-.025em}main h2{letter-spacing:-.018em;line-height:1.12}small,.chip,.lbl,.mute{letter-spacing:.005em}
-nav{background:rgba(24,22,32,.72);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-top:1px solid rgba(255,255,255,.07)}
+nav{background:rgba(24,22,32,.72);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-top:1px solid rgba(255,255,255,.07);padding:7px 8px max(7px,calc(env(safe-area-inset-bottom) - 12px))}
+nav button{min-height:46px;padding-top:3px}nav .wrap::before{top:-8px}
 #saveBtn.ready{bottom:calc(max(76px + env(safe-area-inset-bottom),var(--kb) + 12px))}
 [inert]{opacity:.5}section{transition:opacity .25s}
 #boot{position:fixed;inset:0;z-index:40}
@@ -277,12 +278,12 @@ dialog::backdrop{background:rgba(6,5,10,.6);opacity:var(--dim,1)}
   html:has(dialog[open]){overflow:hidden}
 }
 @media(min-width:821px){
-  nav{-webkit-backdrop-filter:none;backdrop-filter:none;background:none;border:0}.grab{cursor:default}
+  nav{-webkit-backdrop-filter:none;backdrop-filter:none;background:none;border:0;padding:18px 0 0}nav button{min-height:50px;padding:0}nav .wrap::before{top:6px}.grab{cursor:default}
   body[data-view] header{padding-bottom:30px}.hero{margin-top:22px}main.wrap,body[data-view=add] main.wrap{padding-top:24px}body[data-view=add] main.wrap{padding-top:0}
   #saveBtn.ready{bottom:16px}
   nav .wrap::before{height:calc(100% - 12px)}.chips{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
 }
-@media(hover:hover){.chip:hover .tile{background:var(--line)}.chip[aria-pressed=true]:hover .tile{background:var(--pink)}nav button:hover{color:var(--ink)}nav button[aria-selected=true]:hover{color:var(--pink)}.list .item:hover{background:var(--card)}}
+@media(hover:hover){.chip:hover .tile{background:var(--line)}.chip[aria-pressed=true]:hover .tile{background:var(--pink)}nav button:hover{color:var(--ink)}nav button[aria-selected=true]:hover{color:var(--pink)}.list .item:hover,#recent .item:hover,#recList .item:hover{background:var(--card)}}
 @media(hover:hover) and (min-width:821px){nav button[aria-selected=true]:hover{color:var(--prifg)}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){nav{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;border-top-color:var(--mute)}}
 @media(prefers-reduced-motion:no-preference){
@@ -478,6 +479,7 @@ try{viewP=localStorage.getItem('exp-view')||''}catch{}
 if(!P.includes(viewP))viewP='';
 
 const ICONS=[
+[/groom|salon|barber|hair|beauty/i,'#7a3fd1','<circle cx="6" cy="6" r="3" /> <path d="M8.12 8.12 12 12" /> <path d="M20 4 8.12 15.88" /> <circle cx="6" cy="18" r="3" /> <path d="M14.8 14.8 20 20" />'],
 [/grocer|supermarket/i,'#2b8439','<path d="m15 11-1 9" /> <path d="m19 11-4-7" /> <path d="M2 11h20" /> <path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4" /> <path d="M4.5 15.5h15" /> <path d="m5 11 4-7" /> <path d="m9 11 1 9" />'],
 [/eating|restaurant|food|lunch|dinner/i,'#d4500a','<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />'],
 [/drink|bar|coffee/i,'#7a3fd1','<path d="M8 22h8" /> <path d="M12 11v11" /> <path d="m19 3-7 8-7-8Z" />'],
@@ -793,7 +795,7 @@ function renderHero(){
   setH('#split',allT?P.map(k=>{const v=sumK(all,k);return v?`<i data-m="x${k}" style="width:${v/allT*100}%;background:${hColor(k)};opacity:${!viewP||viewP===k?1:.35}"></i>`:''}).join(''):'');
   $('#leg').innerHTML=P.map(k=>{const v=sumK(all,k),a=+settings.allow[k]||0;return `<span><span class="dot" style="background:${hColor(k)}"></span>${esc(plabel(k))} ${esc(money(v))}${a?' of '+esc(money(a)):''}</span>`}).join('');
   const r=vis().slice().sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at).slice(0,4);
-  setH('#recent',r.length?r.map(e=>`<li class="item">${tile(e.cat,'s')}<span><b>${esc(e.cat)}</b><small>${esc(dFmt(e.date))} · ${esc(whoTxt(e))}</small></span><b class="amt">${esc(money(amtV(e)))}</b></li>`).join(''):'<li class="mute">Your latest expenses will show here.</li>');
+  setH('#recent',r.length?r.map(e=>`<li><button type="button" class="item" data-e="${esc(e.id)}">${tile(e.cat,'s')}<span><b>${esc(e.cat)}</b><small>${esc(dFmt(e.date))} · ${esc(whoTxt(e))}</small></span><b class="amt">${esc(money(amtV(e)))}</b></button></li>`).join(''):'<li class="mute">Your latest expenses will show here.</li>');
 }
 
 function monthOpts(sel,withAll){
@@ -842,7 +844,7 @@ function renderHistory(){
 }
 ['#q','#fCat','#fWho','#fMonth'].forEach(s=>$(s).addEventListener('input',renderHistory));
 $('#ovMonth').addEventListener('input',renderOverview);
-$('#hList').addEventListener('click',e=>{const b=e.target.closest('button[data-e]');if(b)openEdit(b.dataset.e)});
+['#hList','#recent'].forEach(q=>$(q).addEventListener('click',e=>{const b=e.target.closest('button[data-e]');if(b)openEdit(b.dataset.e)}));
 $('#copyCsv').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(csvOf(filtered()));toast('Copied. Paste into Excel or Google Sheets.')}catch{toast('Copy was blocked by the browser')}
 });
