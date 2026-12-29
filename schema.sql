@@ -100,12 +100,34 @@ end $$;
 revoke execute on function public.post_recurring(date) from public, anon;
 grant execute on function public.post_recurring(date) to authenticated;
 
+-- savings: one row each time money is put in (amt above 0) or taken out (below 0).
+-- The balance of cash, investments or bank is the sum of its rows. Shared by both people.
+create table if not exists public.savings (
+  id         text primary key,
+  kind       text not null check (kind in ('cash','investments','bank')),
+  amt        numeric(12,2) not null check (amt <> 0),
+  date       date not null,
+  note       text not null default '',
+  by_email   text,
+  at         bigint not null default (extract(epoch from now())*1000)::bigint,
+  created_at timestamptz not null default now()
+);
+
+alter table public.savings enable row level security;
+drop policy if exists "savings all" on public.savings;
+create policy "savings all" on public.savings for all to authenticated using (public.is_member()) with check (public.is_member());
+revoke all on public.savings from anon;
+grant select, insert, update, delete on public.savings to authenticated;
+
 -- live updates between the two phones
 do $$ begin
   alter publication supabase_realtime add table public.expenses, public.settings;
 exception when others then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table public.recurring;
+exception when others then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.savings;
 exception when others then null; end $$;
 
 -- the two logins (edit emails before running)

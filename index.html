@@ -51,8 +51,8 @@ header .wrap{position:relative;z-index:1}
 .seg::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:99px;background:#fff;transform:translateX(calc(var(--i,0)*100%));transition:transform .4s var(--spring)}
 /* tabs */
 nav{position:fixed;z-index:8;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -6px 26px rgba(122,20,60,.13);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
-nav .wrap{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0;max-width:560px}
-nav .wrap::before{content:"";position:absolute;top:0;left:calc(10% - 28px);width:56px;height:32px;border-radius:16px;background:var(--pink);transform:translateX(calc(var(--i,0)*var(--w,20vw)));transition:transform .45s var(--spring)}
+nav .wrap{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:0;max-width:560px}
+nav .wrap::before{content:"";position:absolute;top:0;left:calc(100%/12 - 28px);width:56px;height:32px;border-radius:16px;background:var(--pink);transform:translateX(calc(var(--i,0)*var(--w,20vw)));transition:transform .45s var(--spring)}
 nav button{position:relative;background:none;color:var(--mute);padding:5px 0 0;min-height:52px;font-size:13px;font-weight:500;display:grid;justify-items:center;gap:7px;border-radius:16px}
 nav button[aria-selected=true]{color:var(--deep);font-weight:600}
 nav button[aria-selected=true] svg{color:#fff}
@@ -159,8 +159,8 @@ footer{padding:26px 0 0;color:var(--mute);font-size:14px}
 #loginErr{color:var(--over);font-size:14px}#loginErr:empty{display:none}
 @media(min-width:821px){
   nav{position:static;background:none;box-shadow:none;padding:18px 0 0}
-  nav .wrap{max-width:640px;background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:6px}
-  nav .wrap::before{top:6px;left:6px;width:calc((100% - 12px)/5);height:44px;transform:translateX(calc(var(--i,0)*100%))}
+  nav .wrap{max-width:740px;background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:6px}
+  nav .wrap::before{top:6px;left:6px;width:calc((100% - 12px)/6);height:44px;transform:translateX(calc(var(--i,0)*100%))}
   nav button{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0;font-size:15px}
   nav button[aria-selected=true]{color:#fff}
   body[data-view] header{padding-bottom:30px}
@@ -245,14 +245,14 @@ svg.i{stroke-width:1.6}
 .split{height:8px;border-radius:4px}
 .col .stk{max-width:28px;border-radius:5px 5px 0 0}
 nav{background:var(--paper);box-shadow:none;border-top:1px solid var(--line);border-radius:0}
-nav .wrap::before{top:-9px;left:calc(10% - 16px);width:32px;height:2px;border-radius:2px}
+nav .wrap::before{top:-9px;left:calc(100%/12 - 16px);width:32px;height:2px;border-radius:2px}
 nav button[aria-selected=true]{color:var(--pink)}nav button[aria-selected=true] svg{color:inherit}
 nav button{gap:3px;min-height:50px;font-weight:400}
 #toast{background:var(--tbg);color:var(--tfg);border-radius:14px}#toast button{background:transparent;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:0 8px}
 #login,#boot{background:var(--head);color:var(--hfg)}#login>svg,#boot svg{width:104px;height:110px}
 #login form{box-shadow:none;border:var(--edge)}
 dialog{border:var(--edge)}dialog::backdrop{background:rgba(8,10,12,.5)}
-@media(min-width:821px){nav{background:none;border:0}nav .wrap{box-shadow:none;border:1px solid var(--line);background:var(--paper)}nav .wrap::before{top:6px;left:6px;height:44px;width:calc((100% - 12px)/5);border-radius:16px}nav button[aria-selected=true],nav button[aria-selected=true] svg{color:var(--prifg)}}
+@media(min-width:821px){nav{background:none;border:0}nav .wrap{box-shadow:none;border:1px solid var(--line);background:var(--paper)}nav .wrap::before{top:6px;left:6px;height:44px;width:calc((100% - 12px)/6);border-radius:16px}nav button[aria-selected=true],nav button[aria-selected=true] svg{color:var(--prifg)}}
 /* ---- motion and feel: settle without bounce, react on touch, move only transform and opacity ---- */
 :root{--spring:cubic-bezier(.22,1,.36,1);--kb:0px}
 button,nav,.seg,.day,.grab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -286,6 +286,14 @@ dialog::backdrop{background:rgba(6,5,10,.6);opacity:var(--dim,1)}
 @media(hover:hover){.chip:hover .tile{background:var(--line)}.chip[aria-pressed=true]:hover .tile{background:var(--pink)}nav button:hover{color:var(--ink)}nav button[aria-selected=true]:hover{color:var(--pink)}.list .item:hover,#recent .item:hover,#recList .item:hover{background:var(--card)}}
 @media(hover:hover) and (min-width:821px){nav button[aria-selected=true]:hover{color:var(--prifg)}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){nav{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;border-top-color:var(--mute)}}
+/* savings */
+.savs{display:grid;gap:14px;margin-top:18px}.savs .top{justify-content:flex-start}.savs h3{margin:0;font-size:17px}
+.savs .bal{font-weight:var(--fw);font-size:32px;line-height:1.2;letter-spacing:-.02em;margin:14px 0 2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.savs .two{margin-top:14px}.savs button{font-size:15px}
+.savh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 0}.savh h3{margin:0}.savh select{width:auto}
+body[data-view=savings] :is(#mLbl,#mTot,#seg),body:not([data-view=savings]) #savHead{display:none}
+@media(min-width:821px){.savs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:374px){nav button{font-size:12px;letter-spacing:-.02em}}
 @media(prefers-reduced-motion:no-preference){
   @keyframes gx{from{transform:scaleX(0)}}@keyframes gy{from{transform:scaleY(0)}}
   @keyframes rise{from{opacity:0;transform:translateY(10px)}}
@@ -329,12 +337,14 @@ dialog::backdrop{background:rgba(6,5,10,.6);opacity:var(--dim,1)}
     <div class="lbl" id="mLbl">This month</div>
     <div class="big" id="mTot">0</div>
     <div class="seg" id="seg" role="group" aria-label="Whose expenses to show"></div>
+    <div id="savHead"><div class="lbl">Total savings</div><div class="big" id="sTot"></div></div>
   </div>
 </header>
 <nav aria-label="Sections"><div class="wrap" role="tablist">
   <button role="tab" data-v="add" aria-selected="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /> <path d="M12 5v14" /></svg>Add</button>
   <button role="tab" data-v="overview" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16" /> <path d="M18 17V9" /> <path d="M13 17V5" /> <path d="M8 17v-3" /></svg>Overview</button>
   <button role="tab" data-v="history" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h.01" /> <path d="M3 18h.01" /> <path d="M3 6h.01" /> <path d="M8 12h13" /> <path d="M8 18h13" /> <path d="M8 6h13" /></svg>History</button>
+  <button role="tab" data-v="savings" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" /> <path d="M16 10h.01" /> <path d="M2 8v1a2 2 0 0 0 2 2h1" /></svg>Savings</button>
   <button role="tab" data-v="budgets" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></svg>Budgets</button>
   <button role="tab" data-v="settings" aria-selected="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /> <circle cx="12" cy="12" r="3" /></svg>Settings</button>
 </div></nav>
@@ -404,6 +414,11 @@ dialog::backdrop{background:rgba(6,5,10,.6);opacity:var(--dim,1)}
     <p class="mute" id="hSum"></p>
     <div id="hList"></div>
   </section>
+  <section id="v-savings" hidden>
+    <div class="savs" id="savList"></div>
+    <div class="savh"><h3>Added and deducted</h3><select id="sFil" aria-label="Savings filter"></select></div>
+    <div id="savHist"></div>
+  </section>
   <section id="v-budgets" hidden>
     <h2>Monthly budgets, per person</h2>
     <p class="lead">Give each of you a monthly allowance and, if you like, limits per category. Leave blank for no limit. Bars on the Overview turn red when someone goes over.</p>
@@ -452,6 +467,17 @@ dialog::backdrop{background:rgba(6,5,10,.6);opacity:var(--dim,1)}
     <div class="dbtn"><button type="button" class="del" id="eDel">Delete</button><span style="display:flex;gap:8px;margin-left:auto"><button type="button" class="ghost" id="eCancel">Cancel</button><button type="submit" class="pri" id="eSave">Save</button></span></div>
   </form>
 </dialog>
+<dialog id="savDlg" aria-labelledby="sTitle">
+  <form method="dialog" class="f" id="savF">
+    <div class="grab" tabindex="-1" autofocus><h3 id="sTitle"></h3></div>
+    <label>Amount<input id="sAmt" inputmode="decimal" placeholder="0"></label>
+    <div class="two" id="sEditRow"><label>Type<select id="sDir"><option value="1">Added</option><option value="-1">Deducted</option></select></label><label>Savings<select id="sKind"></select></label></div>
+    <label>Date<input type="date" id="sDate"></label>
+    <label>Note<input id="sNote" placeholder="Optional"></label>
+    <p class="hint" id="sHint" role="status"></p>
+    <div class="dbtn"><button type="button" class="del" id="sDel">Delete</button><span style="display:flex;gap:8px;margin-left:auto"><button type="button" class="ghost" id="sCancel">Cancel</button><button type="submit" class="pri" id="sSave">Save</button></span></div>
+  </form>
+</dialog>
 <dialog id="exportDlg" aria-labelledby="xTitle">
   <form method="dialog" class="f" id="exportF">
     <div class="grab" tabindex="-1" autofocus><h3 id="xTitle">Export expenses</h3></div>
@@ -474,7 +500,7 @@ const CURS=['AED','USD','EUR','GBP','INR','SAR','QAR','OMR','KWD','BHD','PKR','C
 const P=['a','b'];
 const DEF_SET=()=>({currency:'AED',cats:DEF_CATS.slice(),bud:{a:{},b:{}},allow:{},income:0,names:{a:'Rishabh',b:'Wife'}});
 const CFG=window.EXPENSES_CONFIG||{};
-let sb=null,myId='',myPerson='a',exps=[],recs=[],settings=DEF_SET(),selCat='',editing=null,editRec=null,viewP='';
+let sb=null,myId='',myPerson='a',exps=[],recs=[],savs=[],savOk=false,settings=DEF_SET(),selCat='',editing=null,editRec=null,viewP='';
 try{viewP=localStorage.getItem('exp-view')||''}catch{}
 if(!P.includes(viewP))viewP='';
 
@@ -739,6 +765,76 @@ async function saveRec(x){
     shutSheet($('#dlg'));await refresh();toast(data.length?'Updated':'It was already removed');
   }catch{toast('Could not save the change')}
 }
+
+// ---- savings: every row is money put in (amt above 0) or taken out (below 0); a balance is their sum ----
+const SAV=[
+['cash','Cash','<rect width="18" height="18" x="3" y="3" rx="2" /> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /> <path d="m7.9 7.9 2.7 2.7" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /> <path d="m13.4 10.6 2.7-2.7" /> <circle cx="7.5" cy="16.5" r=".5" fill="currentColor" /> <path d="m7.9 16.1 2.7-2.7" /> <circle cx="16.5" cy="16.5" r=".5" fill="currentColor" /> <path d="m13.4 13.4 2.7 2.7" /> <circle cx="12" cy="12" r="2" />'],
+['investments','Investments','<path d="M16 7h6v6" /> <path d="m22 7-8.5 8.5-5-5L2 17" />'],
+['bank','Bank account','<path d="M10 18v-7" /> <path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" />'],
+];
+let editSav=null;
+const savName=k=>(SAV.find(s=>s[0]===k)||[0,k])[1];
+const savTile=k=>`<span class="tile s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${(SAV.find(s=>s[0]===k)||[0,0,TAG])[2]}</svg></span>`;
+const savBal=(k,not)=>Math.round(savs.reduce((t,x)=>t+((!k||x.kind===k)&&x.id!==not?x.amt:0),0)*100)/100;
+const signed=n=>(n<0?'−':'+')+money(Math.abs(n));
+const savSort=(a,b)=>b.date.localeCompare(a.date)||b.at-a.at;
+const savRow=x=>({id:x.id,kind:x.kind,amt:x.amt,date:x.date,note:x.note||'',by_email:x.by_email||myId,at:x.at||Date.now()});
+async function putSav(x){
+  mut++;
+  const {error}=await sb.from('savings').upsert(savRow(x));if(error)throw error;mut++;
+  savs=[...savs.filter(y=>y.id!==x.id),x];renderAll();
+}
+async function dropSav(id){
+  mut++;
+  const {error}=await sb.from('savings').delete().eq('id',id);if(error)throw error;mut++;
+  savs=savs.filter(x=>x.id!==id);renderAll();
+}
+function renderSavings(){
+  if(savOk)countTo($('#sTot'),savBal());else $('#sTot').textContent='…';
+  setH('#savList',SAV.map(([k,l])=>{const last=savs.filter(x=>x.kind===k).sort(savSort)[0];
+    return `<div class="panel"><div class="top">${savTile(k)}<h3>${l}</h3></div><div class="bal">${savOk?esc(money(savBal(k))):'…'}</div><div class="hint">${last?`Last: ${esc(signed(last.amt))}, ${esc(dFull(last.date))}`:savOk?'Nothing added yet':'&nbsp;'}</div><div class="two"><button type="button" class="ghost" data-k="${k}" data-d="-1" aria-label="Deduct from ${l}">Deduct</button><button type="button" class="pri" data-k="${k}" data-d="1" aria-label="Add to ${l}">Add</button></div></div>`}).join(''));
+  const f=$('#sFil').value;
+  $('#sFil').innerHTML='<option value="">All savings</option>'+SAV.map(([k,l])=>`<option value="${k}" ${k===f?'selected':''}>${l}</option>`).join('');
+  const l=savs.filter(x=>!f||x.kind===f).sort(savSort),days=[];
+  l.slice(0,300).forEach(x=>{const d=days[days.length-1];if(d&&d.k===x.date)d.l.push(x);else days.push({k:x.date,l:[x]})});
+  const by=x=>x.by_email===myId?'You':pname(myKey()==='a'?'b':'a');
+  setH('#savHist',days.length?days.map(d=>`<div class="day"><span>${esc(dayName(d.k))}</span></div><div class="list">${d.l.map(x=>`<button type="button" class="item" data-s="${esc(x.id)}">${savTile(x.kind)}<span><b>${esc(savName(x.kind))}</b><small>${x.note?esc(x.note)+' · ':''}${esc(by(x))}</small></span><b class="amt">${esc(signed(x.amt))}</b></button>`).join('')}</div>`).join('')+(l.length>300?'<p class="mute">Showing the latest 300.</p>':''):`<div class="empty" style="margin-top:14px">${!savOk?'Loading your savings…':savs.length?'Nothing here yet.':'Tap Add on Cash, Investments or Bank account to put in what you have now.'}</div>`);
+}
+// x: an existing row, or {kind, dir} for a new one
+function openSav(x){
+  if(!fresh||!savOk){toast('Still updating. Try again in a moment.');return}
+  editSav=x;const dir=x.id?Math.sign(x.amt):x.dir;
+  $('#sTitle').textContent=x.id?'Edit savings entry':(dir>0?'Add to ':'Deduct from ')+savName(x.kind);
+  $('#sAmt').value=x.id?Math.abs(x.amt):'';$('#sDate').value=x.date||today();$('#sNote').value=x.note||'';$('#sDir').value=dir;
+  $('#sKind').innerHTML=SAV.map(([k,l])=>`<option value="${k}" ${k===x.kind?'selected':''}>${l}</option>`).join('');
+  $('#sEditRow').hidden=$('#sDel').hidden=!x.id;$('#sDel').textContent='Delete';$('#sSave').textContent=x.id?'Save':dir>0?'Add':'Deduct';
+  $('#sSave').disabled=false;savHint();openSheet($('#savDlg'));
+}
+// says what the balance becomes; false when more would be taken out than is there
+function savHint(){
+  const k=$('#sKind').value,n=(parseAmt($('#sAmt').value)||0)*+$('#sDir').value,rest=savBal(k,editSav.id),now=Math.round((rest+n)*100)/100,ok=now>=0||n>0;
+  $('#sHint').textContent=ok?`${savName(k)} ${n?'will be':'is'} ${money(now)}.`:`${savName(k)} only has ${money(rest)}.`;$('#sHint').classList.toggle('over-t',!ok);
+  return ok;
+}
+$('#savF').addEventListener('input',savHint);
+$('#sFil').addEventListener('input',renderSavings);
+$('#savList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)openSav({kind:b.dataset.k,dir:+b.dataset.d})});
+$('#savHist').addEventListener('click',e=>{const b=e.target.closest('button[data-s]'),x=b&&savs.find(y=>y.id===b.dataset.s);if(x)openSav(x)});
+$('#sCancel').addEventListener('click',()=>shutSheet($('#savDlg')));
+$('#savF').addEventListener('submit',async e=>{
+  e.preventDefault();if(!editSav||$('#sSave').disabled)return;
+  const amt=parseAmt($('#sAmt').value);if(!amt||!savHint()){$('#sAmt').focus();return}
+  const old=editSav.id?editSav:null,x={id:old?old.id:newId(),kind:$('#sKind').value,amt:amt*+$('#sDir').value,date:$('#sDate').value||today(),note:$('#sNote').value.trim().slice(0,200),by_email:old?old.by_email:myId,at:old?old.at:Date.now()};
+  $('#sSave').disabled=true;
+  try{await putSav(x);shutSheet($('#savDlg'));if(old)toast('Updated',()=>putSav(old));else toast((x.amt>0?'Added '+money(amt)+' to ':'Deducted '+money(amt)+' from ')+savName(x.kind),()=>dropSav(x.id))}
+  catch{toast('Could not save. Check your connection and try again.')}
+  $('#sSave').disabled=false;
+});
+$('#sDel').addEventListener('click',async()=>{
+  const b=$('#sDel');if(!b.textContent.startsWith('Tap')){b.textContent='Tap again to delete';clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent='Delete'},4000);return}
+  const old=editSav;
+  try{await dropSav(old.id);shutSheet($('#savDlg'));toast('Deleted '+signed(old.amt)+' · '+savName(old.kind),()=>putSav(old))}catch{toast('Could not delete')}
+});
 
 // view switch
 function renderSeg(){
@@ -1034,7 +1130,7 @@ $('#catEdit').addEventListener('click',e=>{const u=e.target.dataset.up,r=e.targe
   if(r){const c=settings.cats[+r];if(settings.cats.length<2)return;settings.cats.splice(+r,1);P.forEach(k=>{if(settings.bud[k])delete settings.bud[k][c]});saveSettings();toast('Removed '+c+'. Past expenses keep it.')}});
 $('#addCat').addEventListener('click',()=>{const v=$('#newCat').value.trim().slice(0,30);if(!v||settings.cats.includes(v))return;settings.cats.push(v);$('#newCat').value='';saveSettings()});
 
-const VIEWS=['add','overview','history','budgets','settings'];
+const VIEWS=['add','overview','history','savings','budgets','settings'];
 const spot={};
 function show(v){
   if(!VIEWS.includes(v))v='add';
@@ -1057,14 +1153,14 @@ addEventListener('hashchange',()=>show(location.hash.slice(1)));
 const stale=new Set();
 function drawView(v){
   if(!stale.delete(v))return;
-  if(v==='overview'){renderOverview();setTimeout(renderGraphs)}else if(v==='history')renderHistory();else if(v==='budgets')renderBudgets();else renderSettings();
+  if(v==='overview'){renderOverview();setTimeout(renderGraphs)}else if(v==='history')renderHistory();else if(v==='savings')renderSavings();else if(v==='budgets')renderBudgets();else renderSettings();
 }
 function renderAll(){
   $('#curA').textContent=settings.currency;
   if(document.activeElement!==$('#paid'))fillWho($('#paid'),$('#paid').value||viewP||myKey());
   syncSplit();
   renderSeg();renderChips();renderHero();renderRecs();
-  ['overview','history','budgets','settings'].forEach(v=>stale.add(v));drawView(document.body.dataset.view);
+  ['overview','history','savings','budgets','settings'].forEach(v=>stale.add(v));drawView(document.body.dataset.view);
   clearTimeout(renderAll.t);const rest=()=>{const v=[...stale][0];if(v){drawView(v);renderAll.t=setTimeout(rest,120)}};renderAll.t=setTimeout(rest,600);
   drawn=sig();keep.save();
 }
@@ -1072,22 +1168,25 @@ function renderAll(){
 
 // ---- data loading, sign-in ----
 let mut=0,asked=0,shown=0,fresh=false,drawn='';
-const sig=()=>JSON.stringify([today(),myPerson,exps.map(e=>[e.id,e.amt,e.cat,e.date,e.note||'',e.who,e.sa??null,e.at]).sort((a,b)=>a[0]<b[0]?-1:1),recs,settings]);
+const sig=()=>JSON.stringify([today(),myPerson,exps.map(e=>[e.id,e.amt,e.cat,e.date,e.note||'',e.who,e.sa??null,e.at]).sort((a,b)=>a[0]<b[0]?-1:1),recs,savs,savOk,settings]);
 async function loadAll(quiet){
-  const rows=[],my=++asked;let added=0;
+  const my=++asked;let added=0,rows,sav=null;
   try{added=await loadRecs()}catch{} // the expenses still load, and the next refresh tries again
   await setBusy;const at=mut;
-  const [{data:s,error:se}]=await Promise.all([sb.from('settings').select('data').eq('id','main').maybeSingle(),(async()=>{
+  const all=async t=>{
+    const out=[];
     for(let from=0;;from+=1000){
-      const {data,error}=await sb.from('expenses').select('*').order('date',{ascending:false}).range(from,from+999);
-      if(error)throw error;rows.push(...data);if(data.length<1000)break;
+      const {data,error}=await sb.from(t).select('*').order('date',{ascending:false}).order('id').range(from,from+999);
+      if(error)throw error;out.push(...data);if(data.length<1000)return out;
     }
-  })()]);
+  };
+  const [{data:s,error:se}]=await Promise.all([sb.from('settings').select('data').eq('id','main').maybeSingle(),all('expenses').then(r=>{rows=r}),all('savings').then(r=>{sav=r},()=>{})]); // expenses still open if savings fail
   if(se)throw se;
   if(mut!==at)return loadAll(quiet); // something was saved meanwhile, so this answer is already old
   if(my<shown)return;shown=my;
   exps=rows.map(fromRow).filter(e=>e.amt>0);settings=normSet(s&&s.data);
-  $('#sync').textContent='· synced';warn('');setFresh(true);
+  if(sav){savs=sav.map(x=>({...savRow(x),amt:+x.amt,at:+x.at})).sort((a,b)=>a.id<b.id?-1:1);savOk=true}
+  $('#sync').textContent='· synced';warn(sav?'':'Could not load your savings. Check your connection.');setFresh(true);
   if(sig()!==drawn)renderAll();
   if(added&&!quiet)toast(`Added ${added} recurring expense${added>1?'s':''}`);
 }
@@ -1095,7 +1194,7 @@ async function loadAll(quiet){
 // Until then, shared settings and budgets can't be changed, so an old copy never overwrites a newer one.
 function setFresh(on){fresh=on;['#v-budgets','#v-settings'].forEach(q=>{$(q).inert=!on})}
 const keep={
-  save(){clearTimeout(keep.t);keep.t=setTimeout(()=>{if(fresh&&myId)try{localStorage.setItem('exp-last',JSON.stringify({id:myId,person:myPerson,exps,recs,settings}))}catch{}},500)},
+  save(){clearTimeout(keep.t);keep.t=setTimeout(()=>{if(fresh&&myId)try{localStorage.setItem('exp-last',JSON.stringify({id:myId,person:myPerson,exps,recs,savs:savOk?savs:null,settings}))}catch{}},500)},
   read(){try{const c=JSON.parse(localStorage.getItem('exp-last'));return c&&c.id===myId&&Array.isArray(c.exps)?c:null}catch{return null}},
   drop(){clearTimeout(keep.t);try{localStorage.removeItem('exp-last')}catch{}}
 };
@@ -1108,8 +1207,8 @@ async function enter(session){
   const open=()=>{$('#login').hidden=true;$('#app').hidden=false;navW();$('#acct').textContent='Signed in as '+myId;$('#me').textContent=pname(myPerson);bootOff();play()};
   const c=keep.read();setFresh(false);
   if(c){
-    try{myPerson=c.person;exps=c.exps;recs=c.recs||[];settings=normSet(c.settings);$('#sync').textContent='· updating';renderAll();open()}
-    catch{exps=[];recs=[];settings=DEF_SET();keep.drop()}
+    try{myPerson=c.person;exps=c.exps;recs=c.recs||[];savs=c.savs||[];savOk=!!c.savs;settings=normSet(c.settings);$('#sync').textContent='· updating';renderAll();open()}
+    catch{exps=[];recs=[];savs=[];savOk=false;settings=DEF_SET();keep.drop()}
   }
   let mem=null,error=null;
   for(let i=0;i<4;i++){({data:mem,error}=await sb.from('members').select('email,person'));if(!error)break;$('#bootT').textContent='Waking up the database…';await new Promise(r=>setTimeout(r,4000))}
@@ -1122,7 +1221,8 @@ async function enter(session){
   open();
   sb.channel('db').on('postgres_changes',{event:'*',schema:'public',table:'expenses'},softReload)
     .on('postgres_changes',{event:'*',schema:'public',table:'settings'},softReload)
-    .on('postgres_changes',{event:'*',schema:'public',table:'recurring'},softReload).subscribe();
+    .on('postgres_changes',{event:'*',schema:'public',table:'recurring'},softReload)
+    .on('postgres_changes',{event:'*',schema:'public',table:'savings'},softReload).subscribe();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&myId)softReload()});
 
