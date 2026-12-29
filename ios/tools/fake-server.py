@@ -2,7 +2,7 @@
 It behaves like the real server software; tools/test-server.sh runs the same checks against that.
 Usage: python3 ios/tools/fake-server.py [port]
 """
-import datetime, json, sys, threading, time, uuid
+import calendar, datetime, json, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -18,6 +18,8 @@ class DB:
         self.access, self.refresh, self.offline = {}, {}, False
         self.settings = {"currency": "AED", "cats": CATS, "catv": 2, "names": {"a": "Sam", "b": "Alex"}, "income": 30000, "allow": {"a": 5000, "b": 3000}, "bud": {"a": {"Groceries": 900}, "b": {"Shopping": 300}}}
         self.rows = {}
+        self.rules = {}
+        self.add_rule({"id": "rent", "amt": 4500, "cat": "Other bills", "note": "Rent", "who": "a", "sa": None, "start": str(datetime.date.today() + datetime.timedelta(days=9)), "unit": "month", "every": 1, "done": 0, "by_email": None})
         today = datetime.date.today()
         notes = {"Groceries": "Weekly shop", "Eating out": "Dinner", "Travel": "Flights", "Subscriptions": "Music"}
         for i in range(2500 if big else 150):
@@ -27,6 +29,27 @@ class DB:
             d = today.replace(day=1 + i * 7 % today.day) if i < 40 else today - datetime.timedelta(days=(i * 5) % 330 + 31)
             self.rows[f"s{i}"] = {"id": f"s{i}", "amt": round(20 + (i * 37 % 190) + (i % 4) * .25, 2), "cat": c, "date": str(d), "note": notes.get(c, "") if i % 3 else "", "who": who,
                                   "sa": .5 if who == "ab" else None, "by_email": "sam@example.com", "at": 1700000000000 + i}
+
+    def add_rule(self, r):
+        self.rules[r["id"]] = r
+        r["next"] = occurrence(r, r["done"])
+
+    def add_due(self, today):
+        n = 0
+        for r in self.rules.values():
+            while r["next"] <= today:
+                i = f"r_{r['id']}_{r['next']}"
+                if i not in self.rows:
+                    self.rows[i] = {"id": i, "date": r["next"], "at": int(time.time() * 1000), **{k: r[k] for k in ("amt", "cat", "note", "who", "sa", "by_email")}}; n += 1
+                r["done"] += 1; r["next"] = occurrence(r, r["done"])
+        return n
+
+
+def occurrence(r, n):
+    s = datetime.date.fromisoformat(r["start"])
+    if r["unit"] == "week": return str(s + datetime.timedelta(days=7 * r["every"] * n))
+    y, m = divmod(s.year * 12 + s.month - 1 + r["every"] * n * (12 if r["unit"] == "year" else 1), 12)
+    return str(datetime.date(y, m + 1, min(s.day, calendar.monthrange(y, m + 1)[1])))
 
 
 db = DB("--big" in sys.argv)
@@ -74,10 +97,20 @@ class H(BaseHTTPRequestHandler):
             if self.command == "GET":
                 if not member: return self.reply(200, [])
                 if t == "members": return self.reply(200, db.members)
+                if t == "recurring": return self.reply(200, sorted(db.rules.values(), key=lambda r: (r["next"], r["id"])))
                 if t == "settings": return self.reply(200, [{"data": db.settings}])
                 rows = sorted(db.rows.values(), key=lambda r: (r["date"], r["id"]), reverse=True); o = int(q["offset"])
                 return self.reply(200, rows[o:o + min(1000, int(q["limit"]))])
             if not member: return self.reply(403, {"message": "new row violates row-level security policy"})
+            if t == "post_recurring": return self.reply(200, db.add_due(body["p_today"]))
+            if t == "recurring":
+                i = q.get("id", "").removeprefix("eq.")
+                if "next" in body: return self.reply(400, {"message": "cannot insert a non-DEFAULT value into column \"next\""})
+                if self.command == "DELETE": db.rules.pop(i, None); return self.reply(204)
+                if self.command == "PATCH":
+                    if i not in db.rules: return self.reply(200, [])
+                    db.add_rule({**db.rules[i], **body}); return self.reply(200, [{"id": i}])
+                db.add_rule(body); return self.reply(201)
             if self.command == "DELETE": db.rows.pop(q["id"].removeprefix("eq."), None); return self.reply(204)
             if t == "settings": db.settings = body["data"]; return self.reply(201)
             if set(body) != COLS: return self.reply(400, {"message": "wrong columns"})
@@ -85,7 +118,7 @@ class H(BaseHTTPRequestHandler):
             db.rows[body["id"]] = body
             self.reply(201)
 
-    do_GET = do_POST = do_PUT = do_DELETE = handle_any
+    do_GET = do_POST = do_PATCH = do_PUT = do_DELETE = handle_any
 
 
 ThreadingHTTPServer.daemon_threads = True

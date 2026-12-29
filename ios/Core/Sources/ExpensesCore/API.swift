@@ -38,6 +38,13 @@ protocol Backend: Sendable {
     /// nil when no settings have been saved yet
     func settings() async throws -> Data?
     func saveSettings(_ data: Data) async throws
+    func rules() async throws -> [Recurring]
+    /// Has the database add every recurring expense that is due, and returns how many it added.
+    func addDue(today: String) async throws -> Int
+    func addRule(_ r: Recurring) async throws
+    /// `fields` is a JSON object. Returns false when the rule no longer exists.
+    func updateRule(_ id: String, _ fields: Data) async throws -> Bool
+    func deleteRule(_ id: String) async throws
 }
 
 /// Talks to the same Supabase database as the website.
@@ -167,6 +174,31 @@ actor SupabaseAPI: Backend {
         let body: [String: Any] = ["id": "main", "data": try JSONSerialization.jsonObject(with: data), "updated_at": ISO8601DateFormatter().string(from: Date())]
         _ = try await call("POST", "rest/v1/settings", headers: ["Prefer": "resolution=merge-duplicates,return=minimal"],
                            data: JSONSerialization.data(withJSONObject: body))
+    }
+
+    // MARK: Recurring expenses
+
+    func rules() async throws -> [Recurring] {
+        try decode([Recurring].self, await call("GET", "rest/v1/recurring", [("select", "id,amt,cat,note,who,sa,start,unit,every,next,by_email"), ("order", "next,id")]))
+    }
+
+    func addDue(today: String) async throws -> Int {
+        try decode(Int.self, await call("POST", "rest/v1/rpc/post_recurring", body: ["p_today": today]))
+    }
+
+    /// Safe to send again if the answer got lost: the rule keeps its id, and so do the expenses it adds.
+    func addRule(_ r: Recurring) async throws {
+        _ = try await call("POST", "rest/v1/recurring", headers: ["Prefer": "resolution=merge-duplicates,return=minimal"], data: JSONSerialization.data(withJSONObject: r.fields))
+    }
+
+    func updateRule(_ id: String, _ fields: Data) async throws -> Bool {
+        struct Row: Decodable { var id: String }
+        return try decode([Row].self, await call("PATCH", "rest/v1/recurring", [("id", "eq.\(id)"), ("select", "id")],
+                                                 headers: ["Prefer": "return=representation"], data: fields)).isEmpty == false
+    }
+
+    func deleteRule(_ id: String) async throws {
+        _ = try await call("DELETE", "rest/v1/recurring", [("id", "eq.\(id)")], headers: ["Prefer": "return=minimal"])
     }
 
     // MARK: Requests

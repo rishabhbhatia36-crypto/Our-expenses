@@ -39,7 +39,7 @@ struct HistoryView: View {
                     VStack(spacing: 0) {
                         ForEach(items) { e in
                             Button { editing = e } label: {
-                                ExpenseRow(expense: e, detail: (e.note.isEmpty ? "" : e.note + " · ") + s.whoseText(e) + (store.engine.isWaiting(e.id) ? " · not sent yet" : ""),
+                                ExpenseRow(expense: e, detail: (e.note.isEmpty ? "" : e.note + " · ") + (e.isRecurring ? "Recurring · " : "") + s.whoseText(e) + (store.engine.isWaiting(e.id) ? " · not sent yet" : ""),
                                            amount: e.amt, showMine: true)
                                     .padding(.horizontal, 14).padding(.vertical, 3)
                             }

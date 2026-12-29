@@ -34,6 +34,8 @@ struct Stats {
         return "Shared \(e.percent(.a))/\(e.percent(.b))"
     }
 
+    func ruleText(_ r: Recurring) -> String { "\(r.rhythm.text) · next \(Repeat.day(r.next, today)) · \(whoseText(r.expense))" }
+
     // MARK: This month
 
     var monthTotal: Double { total(visible(in: thisMonth)) }
@@ -263,7 +265,7 @@ struct Stats {
     /// The categories this person logs most, for the widget's buttons.
     func favourites(_ n: Int) -> [String] {
         let from = Day.addMonths(thisMonth, -2) + "-01"
-        let used = expenses.filter { $0.date >= from && $0.share(me) > 0 }.reduce(into: [String: Int]()) { $0[$1.cat, default: 0] += 1 }
+        let used = expenses.filter { !$0.isRecurring && $0.date >= from && $0.share(me) > 0 }.reduce(into: [String: Int]()) { $0[$1.cat, default: 0] += 1 }
         return Array(settings.cats.enumerated().sorted {
             let x = used[$0.element] ?? 0, y = used[$1.element] ?? 0
             return x != y ? x > y : $0.offset < $1.offset

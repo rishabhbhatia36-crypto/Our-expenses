@@ -13,6 +13,7 @@ struct SavedState: Codable, Equatable {
     var rows: [Expense] = []
     var outbox: [String: Pending] = [:]
     var settings: Data?
+    var rules: [Recurring] = []
     /// True once this phone has had a full copy from the database.
     var loaded = false
 }
@@ -47,10 +48,14 @@ final class Engine {
     /// Shown on the sign-in screen
     private(set) var notice: String?
     var onChange: () -> Void = {}
+    /// Called when recurring expenses came due and were added
+    var onAdded: (Int) -> Void = { _ in }
+    private var quiet = false
 
     var me: Person { saved.person ?? .a }
     var waiting: Int { saved.outbox.count }
     var refused: String? { saved.outbox.values.compactMap(\.refused).first }
+    var rules: [Recurring] { saved.rules }
     var hasLoaded: Bool { saved.loaded }
     func isWaiting(_ id: String) -> Bool { saved.outbox[id] != nil }
 
@@ -195,12 +200,16 @@ final class Engine {
                 if next.outbox[id]?.stamp == p.stamp { next.outbox[id] = nil } // changed again meanwhile: keep the newer change waiting
                 saved = next
             }
+            let due = try await loadRules()
+            guard mine == epoch else { return }
             let rows = try await api.expenses(), s = try await api.settings()
             guard mine == epoch else { return }
             var next = saved
             next.rows = rows.sorted(by: Expense.newestFirst)
             next.settings = s
+            if let due { next.rules = due.rules }
             next.loaded = true
+            defer { if let n = due?.added, n > 0, !quiet { onAdded(n) } }
             if next == saved, link == .synced, phase == .ready { return } // nothing new
             saved = next
             link = .synced
@@ -213,6 +222,58 @@ final class Engine {
             link = .unreachable
         }
         rebuild()
+    }
+
+    // MARK: Recurring expenses
+
+    /// nil when this part didn't work: the expenses still load, and the next refresh tries again.
+    private func loadRules() async throws -> (rules: [Recurring], added: Int)? {
+        do {
+            let rules = try await api.rules(), today = Day.today()
+            guard rules.contains(where: { $0.next <= today }) else { return (rules, 0) }
+            let n = try await api.addDue(today: today)
+            return (try await api.rules(), n)
+        } catch APIError.signedOut { throw APIError.signedOut } catch { return nil }
+    }
+
+    enum RuleResult: Equatable { case done, gone, failed(String) }
+
+    /// Rules are changed directly in the database, so this needs a connection. The expenses that are due show up right after.
+    private func changeRules(_ work: @escaping @MainActor (Backend) async throws -> Bool) async -> RuleResult {
+        let mine = epoch
+        var result = RuleResult.failed("Could not save. Check your connection and try again.")
+        await inOrder { [weak self] in
+            guard let self, mine == self.epoch else { return }
+            do { result = try await work(self.api) ? .done : .gone }
+            catch APIError.rejected(let m) { result = .failed("The database refused this: \(m)") }
+            catch APIError.signedOut { if mine == self.epoch { self.sessionEnded("Please sign in again.") } }
+            catch {}
+        }.value
+        guard result == .done || result == .gone else { return result }
+        quiet = true // the person just did this, so it needs no announcement
+        await sync()
+        quiet = false
+        return result
+    }
+
+    func addRule(_ r: Recurring) async -> RuleResult {
+        await changeRules { try await $0.addRule(r); return true }
+    }
+
+    func updateRule(_ r: Recurring, from old: Recurring) async -> RuleResult {
+        let c = r.changes(from: old)
+        guard !c.isEmpty, let d = try? JSONSerialization.data(withJSONObject: c) else { return .done }
+        return await changeRules { try await $0.updateRule(old.id, d) }
+    }
+
+    /// Past expenses stay, unless this undoes a rule that was only just made.
+    func deleteRule(_ id: String, withExpenses: Bool = false) async -> RuleResult {
+        let ids = withExpenses ? expenses.filter { $0.came(from: id) }.map(\.id) : []
+        return await changeRules { api in
+            try await api.deleteRule(id)
+            for e in ids { try await api.delete(e) }
+            return true
+        }
     }
 
     // MARK: Settings

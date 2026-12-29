@@ -51,6 +51,7 @@ struct AddView: View {
                         ForEach(s.latest) { e in ExpenseRow(expense: e, detail: "\(Day.short(e.date)) · \(s.whoseText(e))", amount: s.amount(e)) }
                     }
                 }
+                Panel(title: "Recurring") { RecurringList() }
             }
             .refreshable { await store.refresh() }
             .safeAreaInset(edge: .bottom) {

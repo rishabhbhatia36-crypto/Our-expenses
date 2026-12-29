@@ -158,12 +158,13 @@ struct ExpenseRow: View {
     var detail: String
     var amount: Double
     var showMine = false
+    var title: String?
 
     var body: some View {
         HStack(spacing: 12) {
             CategoryIcon(cat: expense.cat, size: 42)
             VStack(alignment: .leading, spacing: 2) {
-                Text(expense.cat).font(.fig(16, .medium))
+                Text(title ?? expense.cat).font(.fig(16, .medium))
                 Text(detail).font(.fig(14)).foregroundStyle(Theme.mute)
             }
             .multilineTextAlignment(.leading)

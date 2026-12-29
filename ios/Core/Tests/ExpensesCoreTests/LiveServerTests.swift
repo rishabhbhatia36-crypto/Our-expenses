@@ -61,6 +61,42 @@ final class LiveServerTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(x.expenses.count, 2530)
         XCTAssertEqual(Set(x.expenses.map(\.id)).count, x.expenses.count)
 
+        // recurring: the database adds what is due, on the dates the app promises
+        let today = Day.today(), monthly = Repeat(unit: .month, every: 1)
+        for (i, start) in [Repeat.earliest(today), Day.addMonths(Day.month(today), -11) + "-01", Day.addMonths(Day.month(today), -3) + "-28", monthly.date(from: today, 1)].enumerated() {
+            for c in Repeat.choices {
+                let r = Recurring(id: "t\(i)\(c.unit)\(c.every)", amt: 12.5, cat: "Gifts", note: "Club", who: .ab, sa: 0.7, start: start, unit: c.unit, every: c.every, next: start, by: "sam@example.com")
+                let made = await x.addRule(r)
+                XCTAssertEqual(made, .done)
+                var k = 0, dates: [String] = []
+                while c.date(from: start, k) <= today { dates.append(c.date(from: start, k)); k += 1 }
+                let got = x.expenses.filter { $0.came(from: r.id) }
+                XCTAssertEqual(got.map(\.date).sorted(), dates, "\(start) \(c.text)")
+                XCTAssertEqual(got.map(\.sa), dates.map { _ in 0.7 })
+                let stored = try XCTUnwrap(x.rules.first { $0.id == r.id })
+                XCTAssertEqual(stored.next, c.date(from: start, k))
+                if i == 1 {
+                    // an added expense that is deleted stays deleted, and a new amount leaves the dates alone
+                    x.delete(got[0].id); await x.sync()
+                    var edit = stored
+                    edit.amt = 20; edit.who = .a; edit.sa = nil
+                    let saved = await x.updateRule(edit, from: stored)
+                    XCTAssertEqual(saved, .done)
+                    XCTAssertEqual(x.rules.first { $0.id == r.id }, edit)
+                    XCTAssertEqual(x.expenses.filter { $0.came(from: r.id) }.count, dates.count - 1)
+                    let kept = await x.deleteRule(r.id)
+                    XCTAssertEqual(kept, .done)
+                    XCTAssertEqual(x.expenses.filter { $0.came(from: r.id) }.count, dates.count - 1)
+                    let gone = await x.updateRule(r, from: edit)
+                    XCTAssertEqual(gone, .gone)
+                } else {
+                    let undone = await x.deleteRule(r.id, withExpenses: true)
+                    XCTAssertEqual(undone, .done)
+                    XCTAssertFalse(x.expenses.contains { $0.came(from: r.id) })
+                }
+            }
+        }
+
         // the database's own rules
         x.put(Expense(id: "toobig", amt: 99_999_999_999, cat: "Gifts", date: "2026-12-05", who: .a)); await x.sync()
         XCTAssertNotNil(x.refused)

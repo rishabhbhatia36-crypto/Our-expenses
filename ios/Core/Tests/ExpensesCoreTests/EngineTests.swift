@@ -29,6 +29,35 @@ actor FakeServer: Backend {
     func delete(_ id: String) async throws { try await check(); writes += 1; rows[id] = nil }
     func settings() async throws -> Data? { try await check(); return data }
     func saveSettings(_ d: Data) async throws { try await check(); data = d }
+
+    var ruleRows: [String: Recurring] = [:], rulesBroken = false, dueCalls = 0
+    func rules() async throws -> [Recurring] {
+        try await check()
+        if rulesBroken { throw APIError.rejected("no such table") }
+        return ruleRows.values.sorted { $0.next < $1.next }
+    }
+    func addDue(today: String) async throws -> Int {
+        try await check(); dueCalls += 1
+        var n = 0
+        for (id, r) in ruleRows {
+            var k = 0
+            while r.rhythm.date(from: r.start, k) <= today {
+                let d = r.rhythm.date(from: r.start, k), e = "r_\(id)_\(d)"
+                if d >= r.next, rows[e] == nil { rows[e] = Expense(id: e, amt: r.amt, cat: r.cat, date: d, who: r.who, sa: r.sa); n += 1 }
+                k += 1
+            }
+            ruleRows[id]?.next = r.rhythm.date(from: r.start, k)
+        }
+        return n
+    }
+    func addRule(_ r: Recurring) async throws { try await check(); ruleRows[r.id] = r }
+    func updateRule(_ id: String, _ f: Data) async throws -> Bool {
+        try await check()
+        guard ruleRows[id] != nil else { return false }
+        if let a = (try JSONSerialization.jsonObject(with: f) as? [String: Any])?["amt"] as? Double { ruleRows[id]?.amt = a }
+        return true
+    }
+    func deleteRule(_ id: String) async throws { try await check(); ruleRows[id] = nil }
 }
 
 final class Memory: StateStore {
@@ -199,6 +228,69 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(x.settings.currency, "EUR")
         let raw = await server.data.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
         XCTAssertEqual(raw?["catv"] as? Int, 2)
+    }
+
+    func rule(_ start: String) -> Recurring { Recurring(id: "R", amt: 30, cat: "Gifts", note: "Club", who: .a, start: start, unit: .week, every: 1, next: start) }
+
+    func testARuleAddsWhatIsDueAndCanBeUndone() async {
+        let x = await started(), today = Day.today()
+        var told = 0
+        x.onAdded = { told += $0 }
+        x.put(e("1"))
+        let start = Repeat(unit: .week, every: 1).date(from: today, -2)
+        var r = await x.addRule(rule(start))
+        XCTAssertEqual(r, .done)
+        XCTAssertEqual(x.expenses.filter(\.isRecurring).count, 3)
+        XCTAssertEqual(x.rules.first?.next, Repeat(unit: .week, every: 1).date(from: today, 1))
+        XCTAssertEqual(told, 0) // no announcement for something the person just did
+        await x.sync()
+        let calls = await server.dueCalls
+        XCTAssertEqual(calls, 1) // nothing more is due
+        r = await x.deleteRule("R", withExpenses: true)
+        XCTAssertEqual(r, .done)
+        XCTAssertEqual(x.rules, [])
+        XCTAssertEqual(x.expenses.map(\.id), ["1"])
+        r = await x.updateRule({ var y = rule(start); y.amt = 5; return y }(), from: rule(start))
+        XCTAssertEqual(r, .gone)
+    }
+
+    func testDueExpensesAreAnnouncedOnceWhenTheAppOpens() async {
+        let r = rule(Day.today())
+        await server.set { $0.ruleRows["R"] = r }
+        let x = Engine(api: server, disk: disk)
+        var told: [Int] = []
+        x.onAdded = { told.append($0) }
+        await x.start(); await x.sync()
+        XCTAssertEqual(told, [1])
+        x.delete(x.expenses[0].id); await x.sync(); await x.sync()
+        XCTAssertEqual(x.expenses, []) // a deleted one doesn't come back
+        XCTAssertEqual(x.rules.count, 1)
+    }
+
+    func testExpensesLoadEvenWhenRulesDont() async {
+        let r = rule("2099-01-01"), one = e("1")
+        await server.set { $0.ruleRows["R"] = r; $0.rows["1"] = one }
+        let x = await started()
+        await server.set { $0.rulesBroken = true; $0.rows["2"] = one }
+        await x.sync()
+        XCTAssertEqual(x.link, .synced)
+        XCTAssertEqual(x.rules.count, 1)
+        await server.set { $0.rulesBroken = false; $0.online = false }
+        let failed = await x.addRule(r)
+        guard case .failed = failed else { return XCTFail() }
+    }
+
+    func testRuleEditsSendOnlyWhatChanged() {
+        let old = Recurring(id: "R", amt: 30, cat: "Gifts", note: "", who: .ab, sa: 0.5, start: "2026-01-31", unit: .month, every: 1, next: "2026-12-31")
+        var new = old
+        new.amt = 31
+        XCTAssertEqual(Set(new.changes(from: old).keys), ["amt"])
+        new = old; new.next = "2027-01-15"
+        XCTAssertEqual(Set(new.changes(from: old).keys), ["start", "unit", "every", "done"])
+        XCTAssertEqual(new.changes(from: old)["start"] as? String, "2027-01-15")
+        new = old; new.who = .a; new.sa = nil
+        XCTAssertTrue(new.changes(from: old)["sa"] is NSNull)
+        XCTAssertNil(old.fields["next"])
     }
 
     func testAFailedSettingGoesBack() async {

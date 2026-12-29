@@ -155,6 +155,36 @@ final class JourneyTests: XCTestCase {
         try await eventually("split is stored as Sam's part") { try await self.rows().contains { $0["amt"] as? Double == 200 && $0["who"] as? String == "ab" && abs(($0["sa"] as? Double ?? 0) - 0.3) < 0.001 } }
     }
 
+    func testRecurringExpense() async throws {
+        start()
+        let add = app.buttons["addRecurring"]
+        reach(add)
+        text("Rent")
+        shot("3-recurring")
+        add.tap()
+        let amount = app.textFields["ruleAmount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["ruleSave"].isEnabled)
+        amount.tap(); amount.typeText("65.5")
+        app.buttons["Rule category"].tap(); app.buttons["Subscriptions"].firstMatch.tap()
+        app.buttons["Repeats"].tap(); app.buttons["Every 2 weeks"].tap()
+        text("Adds one for today, then every 2 weeks.")
+        shot("3-recurring-form")
+        app.buttons["ruleSave"].tap()
+        text("Saved AED")
+        try await eventually("today's expense is added once") { try await self.rows().filter { $0["amt"] as? Double == 65.5 && ($0["id"] as? String)?.hasPrefix("r_") == true }.count == 1 }
+        app.buttons["Undo"].tap()
+        try await eventually("undo removes it") { try await !self.rows().contains { $0["amt"] as? Double == 65.5 } }
+
+        reach(app.buttons["rule-rent"])
+        app.buttons["rule-rent"].tap()
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        app.buttons["Stop repeating"].tap()
+        app.buttons.matching(NSPredicate(format: "label == 'Stop'")).firstMatch.tap()
+        text("won't repeat any more")
+        XCTAssertFalse(app.buttons["rule-rent"].exists)
+    }
+
     func testWithoutAConnection() async throws {
         start()
         try await call("offline?on=1")

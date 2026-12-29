@@ -5,8 +5,8 @@ import XCTest
 /// The recording is made by tools/make-fixtures.js.
 final class SiteParityTests: XCTestCase {
     struct Month: Decodable { var title, lead, daily, run, week, cat: String; var rows, dailyRows, runRows, weekRows, catRows: [String] }
-    struct Case: Decodable { var me: Person, view, monthTitle, summary, income, history, search, csv: String; var months: [String: Month] }
-    struct File: Decodable { var today: String, rows: [Expense], cases: [Case] }
+    struct Case: Decodable { var me: Person, view, monthTitle, summary, income, history, search, csv: String; var rules: [[String]], plans: [[String]]?; var months: [String: Month] }
+    struct File: Decodable { var today: String, rules: [Recurring], rows: [Expense], cases: [Case] }
 
     func plain(_ s: String) -> String { s.replacingOccurrences(of: "\u{a0}", with: " ").replacingOccurrences(of: "\u{202f}", with: " ") }
     /// The site writes "7,770.00" when adding up cents leaves a tiny remainder, and "(Your share)". The app tidies both.
@@ -50,6 +50,13 @@ final class SiteParityTests: XCTestCase {
             let list = s.history(.init(who: s.view.map(Whose.init)))
             same(s.historySummary(list, s.view.map(Whose.init)), c.history, at)
             same(s.historySummary(s.history(.init(text: "lunch", who: .b)), .b), c.search, at)
+            XCTAssertEqual(f.rules.map { [$0.title, s.ruleText($0), s.money($0.amt)].map(plain) }, c.rules.map { $0.map(plain) }, at)
+            for p in c.plans ?? [] {
+                let u = p[1].split(separator: "-"), r = Repeat(unit: try XCTUnwrap(RepeatUnit(rawValue: String(u[0]))), every: try XCTUnwrap(Int(u[1])))
+                XCTAssertTrue(Repeat.choices.contains(r))
+                same(r.text, p[2], at)
+                same(r.plan(from: p[0], today: f.today).text, p[3], p.joined(separator: " "))
+            }
             XCTAssertEqual(s.csv(s.history(.init())), c.csv, at)
         }
     }

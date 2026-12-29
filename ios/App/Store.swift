@@ -16,6 +16,7 @@ final class Store {
     private(set) var phase = Engine.Phase.starting
     private(set) var link = Engine.Link.unknown
     private(set) var stats: Stats
+    private(set) var rules: [Recurring] = []
     private(set) var waiting = 0
     private(set) var refused: String?
     private(set) var email = ""
@@ -43,6 +44,7 @@ final class Store {
         stats = Stats(expenses: [], settings: Settings(), me: .a, view: v, today: Day.today())
         view = v
         engine.onChange = { [weak self] in self?.pull() }
+        engine.onAdded = { [weak self] n in self?.show("Added \(n) recurring expense\(n == 1 ? "" : "s")") }
         pull()
     }
 
@@ -50,6 +52,7 @@ final class Store {
         phase = engine.phase
         link = engine.link
         waiting = engine.waiting
+        rules = engine.rules
         refused = engine.refused
         email = engine.email
         notice = engine.notice
@@ -95,6 +98,29 @@ final class Store {
     func delete(_ e: Expense) {
         engine.delete(e.id)
         show("Deleted \(stats.money(e.amt)) · \(e.cat)") { [weak self] in self?.engine.put(e) }
+    }
+
+    /// Returns nil when it worked, or what went wrong.
+    func save(_ r: Recurring, replacing old: Recurring?) async -> String? {
+        let result = if let old { await engine.updateRule(r, from: old) } else { await engine.addRule(r) }
+        switch result {
+        case .failed(let why): return why
+        case .gone: show("It was already removed")
+        case .done where old != nil: show("Updated")
+        case .done:
+            show("Saved \(stats.money(r.amt)) · \(r.title) · \(r.rhythm.text.lowercased())") { [weak self] in
+                Task {
+                    if case .failed = await self?.engine.deleteRule(r.id, withExpenses: true) { self?.show("Could not undo. Check your connection.") }
+                }
+            }
+        }
+        return nil
+    }
+
+    func stop(_ r: Recurring) async -> String? {
+        if case .failed(let why) = await engine.deleteRule(r.id) { return why }
+        show("\(r.title) won't repeat any more")
+        return nil
     }
 
     func change(_ c: SettingsChange, done: String? = nil) {
